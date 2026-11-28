@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from domovnik.ai import changesets, followup, style
 from domovnik.ai.providers import get_provider
-from domovnik.ai.providers.base import Image, Message, Provider, ProviderError
+from domovnik.ai.providers.base import Image, Message, Provider, ProviderError, RateLimited
 from domovnik.context import ActorContext
 from domovnik.db.models import (
     FileRecord,
@@ -36,7 +36,7 @@ from domovnik.db.models import (
     PhotoDetection,
 )
 from domovnik.errors import Conflict, ValidationFailed
-from domovnik.services import categories, files, items, knowledge, locations, search
+from domovnik.services import categories, files, habits, items, knowledge, locations, search
 from domovnik.services import settings as settings_service
 from domovnik.services.tags import REVIEW_TAG
 
@@ -335,9 +335,17 @@ def create_analysis(
 
 
 def run_analysis(
-    db: Session, analysis_id: uuid.UUID, provider: Provider | None = None
+    db: Session,
+    analysis_id: uuid.UUID,
+    provider: Provider | None = None,
+    *,
+    raise_rate_limited: bool = False,
 ) -> PhotoAnalysis:
-    """Provede analýzu (volá model). Chyby uloží do záznamu – nevyhazuje je ven."""
+    """Provede analýzu (volá model). Chyby uloží do záznamu – nevyhazuje je ven.
+
+    S ``raise_rate_limited`` se vyčerpaný limit AI vyhodí ven (analýza zůstane ve frontě),
+    aby dávkové zpracování mohlo počkat a zkusit to znovu.
+    """
     analysis = db.get(PhotoAnalysis, analysis_id)
     if analysis is None:
         raise ValidationFailed("Analýza neexistuje.")
@@ -384,6 +392,13 @@ def run_analysis(
             "questions": followup.build(db, analysis, in_model_order, parsed.questions, ask),
         }
         analysis.status = "done"
+    except RateLimited as exc:
+        if raise_rate_limited:
+            analysis.status = "queued"
+            db.flush()
+            raise
+        analysis.status = "failed"
+        analysis.error = str(exc)
     except (ProviderError, ValidationFailed) as exc:
         analysis.status = "failed"
         analysis.error = getattr(exc, "message", None) or str(exc)
@@ -600,11 +615,29 @@ def commit_analysis(
                 merged.append(row.result_id)
             continue
         det.status = "edited" if dec.overrides and dec.overrides.model_fields_set else "accepted"
+        _record_habit(db, det, row.payload)
         if row.result_id:
             created.append(row.result_id)
             _attach_photo(db, ctx, row.result_id, analysis.file_id, det.bbox, original)
     db.flush()
     return CommitResult(cs.id, created, merged)
+
+
+def _record_habit(db: Session, det: PhotoDetection, payload: dict[str, Any]) -> None:
+    """Porovná návrh AI s tím, co uživatel opravdu uložil (podklad pro učení ze zvyků)."""
+    final_location: uuid.UUID | None = None
+    if payload.get("location_id"):
+        final_location = uuid.UUID(str(payload["location_id"]))
+    elif payload.get("location_path"):
+        found = locations.find_path(db, list(payload["location_path"]))
+        final_location = found.id if found else None
+    habits.record_photo_correction(
+        db,
+        suggested_category=(det.suggested or {}).get("category_path"),
+        final_category=payload.get("category_path"),
+        suggested_location_id=det.suggested_location_id,
+        final_location_id=final_location,
+    )
 
 
 def _build_op(

@@ -61,11 +61,12 @@ def cmd_files_gc(args: argparse.Namespace) -> int:
     """Smaže nepoužité soubory (bez vazeb a primární fotky) starší než ``--hours``."""
     from datetime import timedelta
 
-    from domovnik.services import files
+    from domovnik.services import capture, files
 
     db = get_sessionmaker()()
     try:
         bind_context(db, SYSTEM)
+        capture.sync_done(db)  # vyřízené záznamy rychlého příjmu už své fotky nedrží
         count = files.gc_orphans(db, SYSTEM, older_than=timedelta(hours=args.hours))
         db.commit()
         files.run_pending_deletes(db)  # z disku se maže až po úspěšném commitu

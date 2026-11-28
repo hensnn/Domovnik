@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   FolderTree,
   Footprints,
+  Inbox,
   LayoutDashboard,
   LogOut,
   type LucideIcon,
@@ -54,6 +55,7 @@ const MOBILE_MORE = [NAV[3], NAV[4], NAV[5], NAV[6], NAV[7]] as const;
 /** Další položky podle zapnutých modulů (postranní menu; na mobilu v „Více“). */
 const EXTRA_NAV = [
   { to: "/walkthrough", key: "walkthrough.nav", icon: Footprints, module: "modules.walkthrough" },
+  { to: "/capture", key: "capture.nav", icon: Inbox, module: "modules.capture" },
   { to: "/scan", key: "scan.nav", icon: ScanLine, module: "modules.labels" },
   { to: "/inventory", key: "inventory.nav", icon: ClipboardCheck, module: "modules.inventory" },
 ] as const;
@@ -70,6 +72,7 @@ const ADD_OPTIONS = [
   { to: "/add-photo", key: "nav.addPhoto", icon: Camera },
   { to: "/assistant?mic=1", key: "nav.dictate", icon: Mic },
   { to: "/assistant", key: "nav.write", icon: PenLine },
+  { to: "/capture", key: "capture.nav", icon: Inbox, module: "modules.capture" },
   { to: "/items?new=1", key: "nav.addManual", icon: Package },
 ] as const;
 
@@ -275,17 +278,19 @@ export default function Layout() {
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title={t("nav.addTitle")}>
         <ul className="space-y-1">
-          {ADD_OPTIONS.map(({ to, key, icon: Icon }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                onClick={() => setAddOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <Icon className="size-5 text-brand-600" /> {t(key)}
-              </NavLink>
-            </li>
-          ))}
+          {ADD_OPTIONS.filter((o) => !("module" in o) || modules[o.module]).map(
+            ({ to, key, icon: Icon }) => (
+              <li key={to}>
+                <NavLink
+                  to={to}
+                  onClick={() => setAddOpen(false)}
+                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <Icon className="size-5 text-brand-600" /> {t(key)}
+                </NavLink>
+              </li>
+            ),
+          )}
         </ul>
       </Modal>
 

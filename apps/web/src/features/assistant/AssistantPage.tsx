@@ -129,11 +129,13 @@ export default function AssistantPage({
   const conversations = useConversations();
   const prefs = voicePrefs(settings.data);
 
-  const [convId, setConvId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  // ?conversation=<id> navazuje na dřívější konverzaci (odpověď na otázku z rychlého příjmu)
+  const initialConversation = useRef(params.get("conversation"));
+  const [convId, setConvId] = useState<string | null>(initialConversation.current);
   const [items, setItems] = useState<ChatItem[]>([]);
   // Rozepsaný text přežije přepnutí na jinou stránku (nadiktovaný seznam se neztratí).
   const [text, setText] = useStoredState("assistant.draft", "");
-  const [params, setParams] = useSearchParams();
   const initialPrompt = useRef(params.get("prompt"));
   // diktování seznamu bez rukou: z obchůzky, nebo z hlavního tlačítka (?mic=1)
   const [dictating, setDictating] = useState(dictation || params.get("mic") === "1");
@@ -339,6 +341,15 @@ export default function AssistantPage({
       if (token === openToken.current) setLoadingHistory(false);
     }
   };
+
+  // Odkaz na konverzaci bez nové zprávy: jen ji otevři. (S ?prompt= se rovnou pokračuje
+  // odpovědí a historie se nenačítá, aby nepřepsala právě odesílanou zprávu.)
+  useEffect(() => {
+    const id = initialConversation.current;
+    initialConversation.current = null;
+    if (id && !params.get("prompt")) void openConversation(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const remove = useApiMutation((id: string) => api_.deleteConversation(id), {
     invalidate: false,

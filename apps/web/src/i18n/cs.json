@@ -158,7 +158,18 @@
     "fieldContent": "Znění pravidla",
     "contentHint": "{{count}} z {{max}} znaků. Piš srozumitelně a konkrétně.",
     "contentPlaceholder": "Např. Drobné šrouby patří do krabic v dílně, ne do garáže.",
-    "enabledLabel": "Zapnuto (AI záznam používá)"
+    "enabledLabel": "Zapnuto (AI záznam používá)",
+    "habits": {
+      "title": "Návrhy ze zvyků",
+      "hint": "Tyhle opravy návrhů AI se při kontrole fotek opakují. Přijaté pravidlo bude AI dodržovat sama.",
+      "seen_one": "Opraveno {{count}}×",
+      "seen_few": "Opraveno {{count}}×",
+      "seen_other": "Opraveno {{count}}×",
+      "accept": "Uložit jako pravidlo",
+      "dismiss": "Nenabízet",
+      "accepted": "Pravidlo uloženo do knihovny",
+      "dismissed": "Návrh už se nebude nabízet"
+    }
   },
   "tags": {
     "title": "Tagy",
@@ -398,7 +409,39 @@
     },
     "customize": "Upravit přehled",
     "customizeHint": "Vyber, co chceš na přehledu vidět. Platí jen pro tebe.",
-    "resetWidgets": "Vrátit výchozí"
+    "resetWidgets": "Vrátit výchozí",
+    "health": {
+      "title": "Zdraví inventáře",
+      "score": "Skóre {{score}} ze 100",
+      "allGood": "Nic nečeká, všechno je v pořádku.",
+      "part": {
+        "placed": "Věci s umístěním",
+        "categorized": "Věci s kategorií",
+        "reviewed": "Bez označení „ke kontrole“",
+        "walkthrough": "Obchůzka",
+        "photo": "Věci s fotkou"
+      },
+      "task": {
+        "capture_one": "Zkontrolovat {{count}} záznam z rychlého příjmu",
+        "capture_few": "Zkontrolovat {{count}} záznamy z rychlého příjmu",
+        "capture_other": "Zkontrolovat {{count}} záznamů z rychlého příjmu",
+        "review_one": "Projít {{count}} věc označenou „ke kontrole“",
+        "review_few": "Projít {{count}} věci označené „ke kontrole“",
+        "review_other": "Projít {{count}} věcí označených „ke kontrole“",
+        "unplaced_one": "Zařadit {{count}} věc bez umístění",
+        "unplaced_few": "Zařadit {{count}} věci bez umístění",
+        "unplaced_other": "Zařadit {{count}} věcí bez umístění",
+        "uncategorized_one": "Doplnit kategorii {{count}} věci",
+        "uncategorized_few": "Doplnit kategorii {{count}} věcem",
+        "uncategorized_other": "Doplnit kategorii {{count}} věcem",
+        "walkthrough_one": "Projít {{count}} zastávku obchůzky",
+        "walkthrough_few": "Projít {{count}} zastávky obchůzky",
+        "walkthrough_other": "Projít {{count}} zastávek obchůzky",
+        "no_photo_one": "Vyfotit {{count}} věc bez fotky",
+        "no_photo_few": "Vyfotit {{count}} věci bez fotky",
+        "no_photo_other": "Vyfotit {{count}} věcí bez fotky"
+      }
+    }
   },
   "items": {
     "searchPlaceholder": "Hledat věc…",
@@ -1317,5 +1360,49 @@
       "a": "Jsou tu tři krabice šroubů a akušroubovák",
       "b": "Založ tu police 1 až 4"
     }
+  },
+  "capture": {
+    "nav": "Rychlý příjem",
+    "navShort": "Příjem",
+    "title": "Rychlý příjem",
+    "intro": "Vyfoť nebo nadiktuj a jdi dál. AI záznamy zpracuje později a ty je pak jen zkontroluješ.",
+    "noPermission": "K rychlému příjmu potřebuješ právo zapisovat.",
+    "location": "Kde to je (nepovinné)",
+    "locationHint": "Předvyplněno podle „Jsem tady“.",
+    "photo": "Vyfotit",
+    "note": "Poznámka",
+    "noteHint": "Samostatný záznam, nebo popisek k fotce.",
+    "dictate": "Nadiktovat",
+    "saveNote": "Uložit poznámku",
+    "saved": "Uloženo do příjmu",
+    "savedOffline": "Uloženo v telefonu, odešlu po připojení",
+    "offlineFailed": "Záznam se nepodařilo uložit ani do telefonu.",
+    "waitingOffline_one": "{{count}} záznam čeká v telefonu na připojení.",
+    "waitingOffline_few": "{{count}} záznamy čekají v telefonu na připojení.",
+    "waitingOffline_other": "{{count}} záznamů čeká v telefonu na připojení.",
+    "flushed_one": "Odeslán {{count}} záznam z telefonu",
+    "flushed_few": "Odeslány {{count}} záznamy z telefonu",
+    "flushed_other": "Odesláno {{count}} záznamů z telefonu",
+    "queue": "Fronta",
+    "running": "AI zpracovává…",
+    "processAll_one": "Zpracovat {{count}} záznam",
+    "processAll_few": "Zpracovat {{count}} záznamy",
+    "processAll_other": "Zpracovat {{count}} záznamů",
+    "empty": "Fronta je prázdná.",
+    "emptyHint": "Všechno je zpracované a zkontrolované.",
+    "status": {
+      "new": "čeká na AI",
+      "processing": "zpracovává se",
+      "ready": "ke kontrole",
+      "failed": "chyba",
+      "done": "hotovo",
+      "discarded": "zahozeno"
+    },
+    "review": "Zkontrolovat nálezy",
+    "markDone": "Vyřízeno",
+    "retry": "Zkusit znovu",
+    "discard": "Zahodit",
+    "widget": "{{ready}} ke kontrole · {{waiting}} čeká na AI",
+    "widgetEmpty": "Vyfoť nebo nadiktuj, zpracuje se později."
   }
 }

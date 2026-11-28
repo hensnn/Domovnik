@@ -42,6 +42,7 @@ const settings = [
   { key: "ai.knowledge_enabled", value: true },
 ];
 const routes: [RegExp, () => object][] = [
+  [/^GET \/knowledge\/suggestions/, () => []],
   [/^GET \/knowledge/, () => entries],
   [/^GET \/settings/, () => settings],
 ];

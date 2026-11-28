@@ -31,9 +31,11 @@ export default function AddFromPhotoPage() {
     params.get("location_id") ?? currentLoc,
   );
   const [hint, setHint] = useState("");
-  const [phase, setPhase] = useState<Phase>("pick");
+  // ?analysis=<id> otevře už hotovou analýzu rovnou ke kontrole (rychlý příjem)
+  const existing = params.get("analysis");
+  const [phase, setPhase] = useState<Phase>(existing ? "analyzing" : "pick");
   const [fileId, setFileId] = useState<string | null>(null);
-  const [analysisId, setAnalysisId] = useState<string | null>(null);
+  const [analysisId, setAnalysisId] = useState<string | null>(existing);
   const [error, setError] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const [result, setResult] = useState<CommitResult | null>(null);

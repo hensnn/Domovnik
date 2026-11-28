@@ -64,7 +64,7 @@ from sqlalchemy.orm import Session
 
 from domovnik.config import get_settings
 from domovnik.context import ActorContext
-from domovnik.db.models import FileLink, FileRecord, Item, Location, User
+from domovnik.db.models import Capture, FileLink, FileRecord, Item, Location, PhotoAnalysis, User
 from domovnik.errors import Conflict, DomainError, NotFound, PayloadTooLarge, ValidationFailed
 from domovnik.schemas import FileLinkOut, FileOut
 from domovnik.services import imaging
@@ -738,6 +738,14 @@ def gc_orphans(db: Session, ctx: ActorContext, *, older_than: timedelta) -> int:
                 FileRecord.created_at < cutoff,
                 ~exists().where(FileLink.file_id == FileRecord.id),
                 ~exists().where(Item.primary_file_id == FileRecord.id),
+                # fotky čekající v rychlém příjmu ještě nejsou k ničemu připojené
+                ~exists().where(
+                    Capture.file_id == FileRecord.id, Capture.status.not_in(("done", "discarded"))
+                ),
+                # a čerstvě analyzovaná fotka může čekat na kontrolu nálezů
+                ~exists().where(
+                    PhotoAnalysis.file_id == FileRecord.id, PhotoAnalysis.created_at >= cutoff
+                ),
             )
         ).scalars()
     )

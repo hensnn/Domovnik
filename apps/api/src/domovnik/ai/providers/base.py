@@ -13,9 +13,18 @@ class ProviderError(Exception):
 class RateLimited(ProviderError):
     """Poskytovatel vrátil 429 / vyčerpanou kvótu."""
 
-    def __init__(self, message: str, retry_after: float | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        retry_after: float | None = None,
+        *,
+        scope: Literal["minute", "day", "upstream"] = "upstream",
+    ) -> None:
         super().__init__(message)
         self.retry_after = retry_after
+        # minute / day = náš lokální limit (minutový stačí přečkat, denní ne);
+        # upstream = 429 od poskytovatele
+        self.scope = scope
 
 
 class NotConfigured(ProviderError):

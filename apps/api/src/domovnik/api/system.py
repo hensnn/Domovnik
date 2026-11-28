@@ -74,6 +74,12 @@ def dashboard(rc: RequestCtx = Depends(deps.read)) -> dict[str, Any]:
     return cast(dict[str, Any], json.loads(json.dumps(result, default=_encode)))
 
 
+@router.get("/stats/health")
+def inventory_health(rc: RequestCtx = Depends(deps.read)) -> dict[str, Any]:
+    """Zdraví inventáře: skóre 0–100, jeho složky a nejvýš tři úkoly na teď."""
+    return stats_service.inventory_health(rc.db, user_id=rc.user_id)
+
+
 def _encode(obj: Any) -> Any:
     if hasattr(obj, "model_dump"):
         return obj.model_dump(mode="json")

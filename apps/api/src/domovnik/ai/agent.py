@@ -19,6 +19,7 @@ from domovnik.ai.providers.base import (
     Message,
     Provider,
     ProviderError,
+    RateLimited,
     ToolCall,
     Usage,
 )
@@ -41,6 +42,8 @@ class AgentResult:
     usage: Usage = field(default_factory=Usage)
     model: str = ""
     error: str | None = None
+    # vyčerpaný limit AI (dávkové zpracování podle něj čeká, nebo končí)
+    rate_limited: RateLimited | None = None
 
 
 SYSTEM_BASE = """\
@@ -252,6 +255,10 @@ def run_turn(
             )
     except ProviderError as exc:
         result.error = str(exc)
+        result.rate_limited = exc if isinstance(exc, RateLimited) else None
+        # co se stihlo navrhnout před chybou, nesmí zmizet
+        result.change_sets = runtime.change_sets
+        result.questions = runtime.questions
         result.reply = f"AI teď není dostupná: {exc}"
         _save(db, conv, "assistant", content=result.reply)
         emit({"type": "error", "message": str(exc)})

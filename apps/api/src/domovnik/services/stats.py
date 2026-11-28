@@ -9,11 +9,23 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from domovnik.db.models import AuditLog, Category, Item, ItemPlacement, Location, Movement
+from domovnik.db.models import (
+    AuditLog,
+    Capture,
+    Category,
+    Item,
+    ItemPlacement,
+    ItemTag,
+    Location,
+    Movement,
+    Tag,
+)
 from domovnik.schemas import ItemOut, MovementOut
 from domovnik.services import items as item_service
-from domovnik.services import search
+from domovnik.services import search, walkthrough
+from domovnik.services import settings as settings_service
 from domovnik.services.search import ItemFilter
+from domovnik.services.tags import REVIEW_TAG
 
 
 def dashboard(db: Session, *, warranty_days: int = 30, expiry_days: int = 14) -> dict[str, Any]:
@@ -64,6 +76,91 @@ def dashboard(db: Session, *, warranty_days: int = 30, expiry_days: int = 14) ->
         "expiring_soon": expiring,
         "recent_movements": [MovementOut.model_validate(m) for m in recent],
     }
+
+
+# Váhy složek skóre. Místo je základ (bez něj věc nenajdeš), fotka je jen bonus.
+HEALTH_WEIGHTS = {"placed": 3, "categorized": 2, "reviewed": 2, "walkthrough": 2, "photo": 1}
+# Pořadí úkolů: nejdřív to, co čeká na uživatele, pak co chybí doplnit.
+HEALTH_TASKS = ("capture", "review", "unplaced", "uncategorized", "walkthrough", "no_photo")
+TASK_LINKS = {
+    "capture": "/capture",
+    "review": f"/items?tag={REVIEW_TAG}",
+    "unplaced": "/items?unplaced=1",
+    "uncategorized": "/items?no_category=1",
+    "walkthrough": "/walkthrough",
+    "no_photo": "/items?has_photo=0",
+}
+
+
+def inventory_health(db: Session, *, user_id: uuid.UUID | None = None) -> dict[str, Any]:
+    """Zdraví inventáře: jedno číslo 0–100, z čeho se skládá a nejvýš tři úkoly na teď.
+
+    Skóre je vážený průměr podílů (věci s místem, s kategorií, s fotkou, bez tagu
+    „ke kontrole“, postup obchůzky). Bez věcí skóre není (``None``) – není co hodnotit.
+    """
+    active = Item.deleted_at.is_(None)
+
+    def count(*where: Any) -> int:
+        return int(
+            db.execute(select(func.count()).select_from(Item).where(active, *where)).scalar_one()
+        )
+
+    total = count()
+    placed = select(ItemPlacement.item_id).distinct()
+    flagged = (
+        select(ItemTag.item_id)
+        .join(Tag, Tag.id == ItemTag.tag_id)
+        .where(func.lower(Tag.name) == REVIEW_TAG)
+    )
+    unplaced = count(Item.id.not_in(placed))
+    uncategorized = count(Item.category_id.is_(None))
+    no_photo = count(Item.primary_file_id.is_(None))
+    review = count(Item.id.in_(flagged))
+
+    walk_total = walk_done = 0
+    if bool(settings_service.get_value(db, "modules.walkthrough")):
+        overview = walkthrough.overview(db)
+        walk_total, walk_done = overview["stops_total"], overview["stops_resolved"]
+
+    waiting = (
+        select(func.count()).select_from(Capture).where(Capture.status.in_(("ready", "failed")))
+    )
+    if user_id is not None:
+        waiting = waiting.where(Capture.created_by == user_id)
+    captures = (
+        int(db.execute(waiting).scalar_one())
+        if bool(settings_service.get_value(db, "modules.capture"))
+        else 0
+    )
+
+    components: list[dict[str, Any]] = [
+        {"key": "placed", "ok": total - unplaced, "total": total},
+        {"key": "categorized", "ok": total - uncategorized, "total": total},
+        {"key": "reviewed", "ok": total - review, "total": total},
+        {"key": "walkthrough", "ok": walk_done, "total": walk_total},
+        {"key": "photo", "ok": total - no_photo, "total": total},
+    ]
+    score: int | None = None
+    if total:
+        weighted = [
+            (c["ok"] / c["total"], HEALTH_WEIGHTS[c["key"]]) for c in components if c["total"]
+        ]
+        score = round(100 * sum(r * w for r, w in weighted) / sum(w for _, w in weighted))
+
+    amounts = {
+        "capture": captures,
+        "review": review,
+        "unplaced": unplaced,
+        "uncategorized": uncategorized,
+        "walkthrough": walk_total - walk_done,
+        "no_photo": no_photo,
+    }
+    tasks = [
+        {"key": key, "count": amounts[key], "link": TASK_LINKS[key]}
+        for key in HEALTH_TASKS
+        if amounts[key] > 0
+    ][:3]
+    return {"score": score, "items": total, "components": components, "tasks": tasks}
 
 
 def audit_for_entity(

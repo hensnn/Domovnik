@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import threading
 import time
 from collections import deque
 from collections.abc import Callable
@@ -43,20 +44,29 @@ class QuotaGuard:
     def __init__(self) -> None:
         self._minute: deque[float] = deque()
         self._day = (date.today(), 0)
+        self._lock = threading.Lock()  # volá se i z vláken (analýza fotek, rychlý příjem)
 
     def check(self, per_minute: int, per_day: int) -> None:
-        now = time.monotonic()
-        while self._minute and now - self._minute[0] > 60:
-            self._minute.popleft()
-        today, count = self._day
-        if today != date.today():
-            today, count = date.today(), 0
-        if count >= per_day:
-            raise RateLimited(f"Denní limit {per_day} požadavků na AI je vyčerpán.")
-        if len(self._minute) >= per_minute:
-            raise RateLimited(f"Limit {per_minute} požadavků za minutu – zkus to za chvíli.", 30.0)
-        self._minute.append(now)
-        self._day = (today, count + 1)
+        with self._lock:
+            now = time.monotonic()
+            while self._minute and now - self._minute[0] > 60:
+                self._minute.popleft()
+            today, count = self._day
+            if today != date.today():
+                today, count = date.today(), 0
+            if count >= per_day:
+                raise RateLimited(
+                    f"Denní limit {per_day} požadavků na AI je vyčerpán.", scope="day"
+                )
+            if len(self._minute) >= per_minute:
+                wait = max(1.0, 60 - (now - self._minute[0]))  # až vypadne nejstarší požadavek
+                raise RateLimited(
+                    f"Limit {per_minute} požadavků za minutu – zkus to za chvíli.",
+                    wait,
+                    scope="minute",
+                )
+            self._minute.append(now)
+            self._day = (today, count + 1)
 
     @property
     def today_count(self) -> int:
@@ -110,7 +120,9 @@ class FallbackProvider:
                     json_schema=json_schema,
                 )
             except ProviderError as exc:
-                error = exc
+                # limit hlavního poskytovatele je důležitější zpráva než obecná chyba záložního
+                if not isinstance(error, RateLimited):
+                    error = exc
         raise error or ProviderError("Žádný poskytovatel není k dispozici.")
 
     def embed(self, texts: list[str], *, dimensions: int = 1024) -> list[list[float]]:

@@ -14,6 +14,7 @@ from domovnik.ai.providers.base import NotConfigured, ProviderError, RateLimited
 from domovnik.api import (
     ai,
     auth,
+    capture,
     catalog,
     dataio,
     files,
@@ -120,5 +121,6 @@ for module in (
     knowledge,
     onboarding,
     walkthrough,
+    capture,
 ):
     app.include_router(module.router, prefix="/api/v1")

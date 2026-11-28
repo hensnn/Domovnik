@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
 
 from domovnik.api import deps
 from domovnik.api.deps import RequestCtx
 from domovnik.schemas import KnowledgeCreate, KnowledgeOut, KnowledgeTopic, KnowledgeUpdate
+from domovnik.services import habits as habits_service
 from domovnik.services import knowledge as knowledge_service
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge"])
@@ -30,6 +32,28 @@ def create_knowledge(
     rc.commit()
     response.headers["Location"] = f"/api/v1/knowledge/{row.id}"
     return KnowledgeOut.model_validate(row)
+
+
+# --- Návrhy pravidel ze zvyků (opakované opravy návrhů AI) -------------------------------------
+
+
+@router.get("/suggestions")
+def list_suggestions(rc: RequestCtx = Depends(deps.read)) -> list[dict[str, Any]]:
+    """Pravidla, která by šla odvodit z opakovaných oprav při kontrole nálezů z fotek."""
+    return habits_service.suggestions(rc.db)
+
+
+@router.post("/suggestions/{habit_id}/accept", response_model=KnowledgeOut, status_code=201)
+def accept_suggestion(habit_id: uuid.UUID, rc: RequestCtx = Depends(deps.admin)) -> KnowledgeOut:
+    row = habits_service.accept(rc.db, rc.ctx, habit_id)
+    rc.commit()
+    return KnowledgeOut.model_validate(row)
+
+
+@router.post("/suggestions/{habit_id}/dismiss", status_code=204)
+def dismiss_suggestion(habit_id: uuid.UUID, rc: RequestCtx = Depends(deps.admin)) -> None:
+    habits_service.dismiss(rc.db, rc.ctx, habit_id)
+    rc.commit()
 
 
 @router.patch("/{entry_id}", response_model=KnowledgeOut)

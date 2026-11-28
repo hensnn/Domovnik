@@ -501,3 +501,53 @@ class WalkthroughMark(Base):
     state: Mapped[str] = mapped_column(Text)
     marked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     marked_at: Mapped[datetime] = _now()
+
+
+class Capture(Base):
+    """Záznam rychlého příjmu: fotka nebo text uložený hned, zpracovaný AI později."""
+
+    __tablename__ = "captures"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    kind: Mapped[str] = mapped_column(Text)
+    file_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("files.id", ondelete="SET NULL"))
+    note: Mapped[str | None] = mapped_column(Text)  # nadiktovaný / napsaný text
+    context_location_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("locations.id", ondelete="SET NULL")
+    )
+    status: Mapped[str] = mapped_column(Text, server_default="new")
+    analysis_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("photo_analyses.id", ondelete="SET NULL")
+    )
+    change_set_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("ai_change_sets.id", ondelete="SET NULL")
+    )
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("ai_conversations.id", ondelete="SET NULL")
+    )
+    result: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    error: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = _now()
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AiHabit(Base):
+    """Počítadlo opakované opravy návrhu AI (podklad pro pravidlo do knihovny znalostí)."""
+
+    __tablename__ = "ai_habits"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    kind: Mapped[str] = mapped_column(Text)
+    from_key: Mapped[str] = mapped_column(Text)
+    to_key: Mapped[str] = mapped_column(Text)
+    from_label: Mapped[str] = mapped_column(Text)
+    to_label: Mapped[str] = mapped_column(Text)
+    to_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    count: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+    last_seen_at: Mapped[datetime] = _now()
+    status: Mapped[str] = mapped_column(Text, server_default="open")
+    knowledge_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("ai_knowledge.id", ondelete="SET NULL")
+    )

@@ -3,6 +3,7 @@ import { Route, Routes, useNavigate } from "react-router-dom";
 
 import Layout from "./components/Layout";
 import AssistantPage from "./features/assistant/AssistantPage";
+import CapturePage from "./features/capture/CapturePage";
 import CategoriesPage from "./features/categories/CategoriesPage";
 import DashboardPage from "./features/dashboard/DashboardPage";
 import InventoryPage from "./features/inventory/InventoryPage";
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="scan" element={<ScanPage />} />
         <Route path="inventory" element={<InventoryPage />} />
         <Route path="inventory/:id" element={<InventoryPage />} />
+        <Route path="capture" element={<CapturePage />} />
         <Route path="walkthrough" element={<WalkthroughPage />} />
         <Route path="walkthrough/:id" element={<WalkthroughPage />} />
         <Route path="settings" element={<SettingsPage />} />

@@ -36,7 +36,7 @@ const onboarding = {
   status: { household: null, user: null, household_pending: false, user_pending: false },
 };
 const base: [RegExp, () => object][] = [
-  [/^GET \/stats/, () => stats],
+  [/^GET \/stats$/, () => stats],
   [/^GET \/locations/, () => []],
   [/^GET \/onboarding/, () => onboarding],
 ];

@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   FolderTree,
   HelpCircle,
+  Inbox,
   Package,
   ScanLine,
   ShieldAlert,
@@ -33,7 +34,9 @@ import {
 import { formatDate, formatDateTime, formatQty } from "../../lib/format";
 import { DASHBOARD_WIDGETS, type DashboardWidget, activeWidgets } from "../../lib/prefs";
 import { useAuth } from "../auth/AuthProvider";
+import { useCaptures } from "../capture/api";
 import OnboardingBanner from "../onboarding/OnboardingBanner";
+import HealthCard from "./HealthCard";
 
 export default function DashboardPage() {
   const { t } = useTranslation();
@@ -43,6 +46,8 @@ export default function DashboardPage() {
   const widgets = activeWidgets(useSetting<unknown>("ui.dashboard_widgets", null));
   const labelsOn = useSetting<boolean>("modules.labels", true);
   const inventoryOn = useSetting<boolean>("modules.inventory", true);
+  const captureOn = useSetting<boolean>("modules.capture", true) && can("items:write");
+  const captures = useCaptures(captureOn && widgets.includes("capture"));
   const [customizing, setCustomizing] = useState(false);
   if (isPending) return <Spinner />;
   if (isError)
@@ -126,6 +131,30 @@ export default function DashboardPage() {
             value={c.trash}
           />
         </div>
+      )}
+
+      {show("health") && <HealthCard />}
+
+      {show("capture") && captureOn && (
+        <Link
+          to="/capture"
+          className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 hover:border-brand-500 dark:border-slate-800 dark:bg-slate-900"
+        >
+          <Inbox className="size-6 shrink-0 text-brand-600" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{t("capture.title")}</span>
+            <span className="block text-xs text-slate-500">
+              {captures.data &&
+              captures.data.counts.ready + captures.data.counts.new + captures.data.counts.failed >
+                0
+                ? t("capture.widget", {
+                    ready: captures.data.counts.ready,
+                    waiting: captures.data.counts.new + captures.data.counts.processing,
+                  })
+                : t("capture.widgetEmpty")}
+            </span>
+          </span>
+        </Link>
       )}
 
       {show("alerts") && (c.unplaced > 0 || c.uncategorized > 0) && (

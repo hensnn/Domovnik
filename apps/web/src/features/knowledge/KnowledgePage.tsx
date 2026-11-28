@@ -21,6 +21,7 @@ import {
   useToast,
 } from "../../components/ui";
 import { useAuth } from "../auth/AuthProvider";
+import HabitSuggestions from "./HabitSuggestions";
 
 const TOPICS: KnowledgeTopic[] = ["rules", "household", "naming", "other"];
 const TITLE_MAX = 200;
@@ -93,6 +94,7 @@ export default function KnowledgePage() {
           {t("knowledge.pendingNotice", { count: pending })}
         </p>
       )}
+      <HabitSuggestions canDecide={isAdmin} />
 
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
