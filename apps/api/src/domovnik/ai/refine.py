@@ -17,7 +17,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from domovnik.ai import vision
+from domovnik.ai import style, vision
 from domovnik.ai.providers import get_provider
 from domovnik.ai.providers.base import Message, Provider, ProviderError
 from domovnik.db.models import PhotoAnalysis
@@ -155,6 +155,7 @@ def _context(db: Session, analysis: PhotoAnalysis) -> str:
         )
         if name:
             parts.append(f"Fotka je z umístění: {name}. Bez jiného pokynu patří věci sem.")
+    parts.extend(style.extra_rules(db, "refine"))
     rules = str(settings_service.get_value(db, "ai.system_prompt_extra") or "").strip()
     if rules:
         parts.append("Pravidla domácnosti:\n" + rules)

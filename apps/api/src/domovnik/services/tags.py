@@ -14,6 +14,9 @@ from domovnik.errors import Conflict, ValidationFailed
 from domovnik.schemas import TagOut
 from domovnik.services.common import emit, flush, get_or_404
 
+# Tag, kterým AI (a čtení fotek) označuje věci, u kterých jen odhadovala (ai.uncertainty).
+REVIEW_TAG = "ke kontrole"
+
 
 def normalize(name: str) -> str:
     return " ".join(name.split()).strip()

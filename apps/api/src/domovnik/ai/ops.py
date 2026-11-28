@@ -62,6 +62,10 @@ class CreateItemOp(_Op):
     is_consumable: bool = False
     unit: str = "ks"
     status: Literal["stored", "in_use", "lent", "repair", "discarded", "sold", "lost"] = "stored"
+    home_location_id: uuid.UUID | None = None
+    home_location_path: list[str] | None = Field(
+        default=None, description="domovské místo (kam věc patří), např. ['Dům','Dílna']"
+    )
 
 
 class UpdateItemOp(_Op):
@@ -79,6 +83,9 @@ class UpdateItemOp(_Op):
     tags: list[str] | None = Field(default=None, description="nahradí všechny tagy")
     add_tags: list[str] | None = None
     remove_tags: list[str] | None = None
+    home_location_id: uuid.UUID | None = None
+    home_location_path: list[str] | None = None
+    clear_home_location: bool = Field(default=False, description="true = zrušit domovské místo")
 
 
 class MoveItemOp(_Op):
@@ -405,6 +412,11 @@ def describe(db: Session, op: BaseModel) -> str:
                 changes.append(
                     f"kategorie → {_target_category_text(db, op.category_id, op.category_path)}"
                 )
+            if op.clear_home_location:
+                changes.append("zrušit domovské místo")
+            elif op.home_location_id or op.home_location_path:
+                home = _target_location_text(db, op.home_location_id, op.home_location_path)
+                changes.append(f"domovské místo → {home}")
             return f"Upravit {_item_name(db, op.item_id)}: " + ", ".join(changes or ["beze změny"])
         case MoveItemOp():
             qty = f"{op.quantity} ks " if op.quantity else ""
@@ -491,6 +503,11 @@ def execute(
             if op.location_id or op.location_path:
                 loc_id = _resolve_location(db, ctx, op.location_id, op.location_path)
                 placements = [PlacementIn(location_id=loc_id, quantity=op.quantity)]
+            home_id = (
+                _resolve_location(db, ctx, op.home_location_id, op.home_location_path)
+                if op.home_location_id or op.home_location_path
+                else None
+            )
             item = items.create_item(
                 db,
                 ctx,
@@ -508,6 +525,7 @@ def execute(
                     is_consumable=op.is_consumable,
                     unit=op.unit,
                     status=op.status,
+                    home_location_id=home_id,
                     placements=placements,
                 ),
             )
@@ -538,6 +556,18 @@ def execute(
             if new_tags is not None:
                 patch["tags"] = new_tags
                 previous["tags"] = old_tags
+            home_inverse: dict[str, Any] = {}
+            if op.clear_home_location or op.home_location_id or op.home_location_path:
+                patch["home_location_id"] = (
+                    None
+                    if op.clear_home_location
+                    else _resolve_location(db, ctx, op.home_location_id, op.home_location_path)
+                )
+                home_inverse = (
+                    {"home_location_id": str(item.home_location_id)}
+                    if item.home_location_id
+                    else {"clear_home_location": True}
+                )
             items.update_item(db, ctx, item.id, ItemUpdate.model_validate(patch))
             inv = {k: (str(v) if isinstance(v, uuid.UUID) else v) for k, v in previous.items()}
             return item.id, {
@@ -545,6 +575,7 @@ def execute(
                 "item_id": str(item.id),
                 **inv,
                 **({"category_id": inv.get("category_id")} if "category_id" in inv else {}),
+                **home_inverse,
             }
 
         case MoveItemOp():

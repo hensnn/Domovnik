@@ -125,8 +125,8 @@ def _simplify(prop: dict[str, Any]) -> dict[str, Any]:
 
 OPERATIONS_HELP = """\
 Operace v propose_changes (každá je objekt s polem "op" a jeho parametry):
-- create_item: name, [category_path|category_id], [location_path|location_id], quantity, tags, aliases, notes, brand, model, unit, is_consumable (bez uvedeného umístění se použije místo „Jsem tady“; věc bez umístění jen s unplaced=true na výslovné přání)
-- update_item: item_id + měněná pole (name, notes, brand, model, status, category_path|category_id, aliases, tags, add_tags, remove_tags)
+- create_item: name, [category_path|category_id], [location_path|location_id], quantity, tags, aliases, notes, brand, model, unit, is_consumable, [home_location_path|home_location_id = kam věc patří] (bez uvedeného umístění se použije místo „Jsem tady“; věc bez umístění jen s unplaced=true na výslovné přání)
+- update_item: item_id + měněná pole (name, notes, brand, model, status, category_path|category_id, aliases, tags, add_tags, remove_tags, home_location_path|home_location_id, clear_home_location)
 - move_item: item_id, to_location_path|to_location_id (bez cíle = místo „Jsem tady“), [from_location_id], [quantity]
 - set_quantity: item_id, location_id, quantity (přesný počet, 0 = pryč z umístění)
 - delete_item: item_id (přesune do koše; vždy vyžaduje potvrzení v aplikaci)
