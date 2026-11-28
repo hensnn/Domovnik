@@ -5,6 +5,7 @@ import {
   Camera,
   ClipboardCheck,
   FolderTree,
+  Footprints,
   LayoutDashboard,
   LogOut,
   type LucideIcon,
@@ -52,6 +53,7 @@ const MOBILE_AFTER = [NAV[2]] as const;
 const MOBILE_MORE = [NAV[3], NAV[4], NAV[5], NAV[6], NAV[7]] as const;
 /** Další položky podle zapnutých modulů (postranní menu; na mobilu v „Více“). */
 const EXTRA_NAV = [
+  { to: "/walkthrough", key: "walkthrough.nav", icon: Footprints, module: "modules.walkthrough" },
   { to: "/scan", key: "scan.nav", icon: ScanLine, module: "modules.labels" },
   { to: "/inventory", key: "inventory.nav", icon: ClipboardCheck, module: "modules.inventory" },
 ] as const;

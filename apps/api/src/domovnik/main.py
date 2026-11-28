@@ -24,6 +24,7 @@ from domovnik.api import (
     onboarding,
     photos,
     system,
+    walkthrough,
 )
 from domovnik.config import get_settings
 from domovnik.db import check_database
@@ -118,5 +119,6 @@ for module in (
     labels,
     knowledge,
     onboarding,
+    walkthrough,
 ):
     app.include_router(module.router, prefix="/api/v1")

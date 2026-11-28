@@ -704,7 +704,24 @@
       "noSpeech": "Nic jsem neslyšel, zkus to znovu.",
       "error": "Rozpoznávání řeči selhalo ({{code}})."
     },
-    "questionHint": "Klepni na možnost, nebo odpověz vlastními slovy."
+    "questionHint": "Klepni na možnost, nebo odpověz vlastními slovy.",
+    "dictation": {
+      "open": "Diktovat seznam bez rukou",
+      "title": "Diktování seznamu",
+      "hint": "Mluv po jedné věci („tři baterie AA“, „další lepicí páska“). Řekni „smaž poslední“ pro opravu a „hotovo“ pro odeslání.",
+      "unsupported": "Tento prohlížeč neumí rozpoznávat řeč. Položky můžeš napsat a odeslat najednou.",
+      "pause": "Pozastavit",
+      "resume": "Poslouchat",
+      "close": "Zavřít diktování",
+      "list": "Nadiktované položky",
+      "line": "Položka {{n}}",
+      "remove": "Odebrat položku {{n}}",
+      "manual": "Přidat položku ručně",
+      "add": "Přidat",
+      "send_one": "Hotovo – odeslat {{count}} položku",
+      "send_few": "Hotovo – odeslat {{count}} položky",
+      "send_other": "Hotovo – odeslat {{count}} položek"
+    }
   },
   "changes": {
     "title": "Navrhované změny",
@@ -1254,6 +1271,51 @@
           "no": "Ne"
         }
       }
+    }
+  },
+  "walkthrough": {
+    "nav": "Obchůzka",
+    "navShort": "Obchůzka",
+    "title": "Obchůzka",
+    "intro": "Projdi dům místnost po místnosti. U každé zastávky vyfoť nebo nadiktuj, co tam je, a označ ji jako hotovou. Můžeš kdykoli přestat a pokračovat později.",
+    "total": "Hotovo {{done}} z {{total}} zastávek",
+    "empty": "Zatím nemáš žádné místnosti.",
+    "emptyHint": "Založ je v Umístění, nebo si je nech vytvořit průvodcem přizpůsobením.",
+    "toLocations": "Otevřít Umístění",
+    "toOnboarding": "Spustit průvodce",
+    "roomProgress": "{{done}} z {{total}}",
+    "items_one": "{{count}} věc",
+    "items_few": "{{count}} věci",
+    "items_other": "{{count}} věcí",
+    "state": {
+      "todo": "čeká",
+      "in_progress": "rozpracováno",
+      "done": "hotovo",
+      "skipped": "přeskočeno"
+    },
+    "back": "Všechny místnosti",
+    "stops": "Zastávky",
+    "current": "Teď jsi u",
+    "photo": "Vyfotit",
+    "dictate": "Nadiktovat",
+    "addPlace": "Přidat polici nebo nábytek",
+    "done": "Hotovo",
+    "skip": "Přeskočit",
+    "reopen": "Vrátit mezi čekající",
+    "roomDone": "Tahle místnost je celá hotová.",
+    "nextRoom": "Další místnost: {{name}}",
+    "allDone": "Prošel jsi celý dům. Dobrá práce!",
+    "newPlace": {
+      "title": "Nové umístění v „{{name}}“",
+      "name": "Název",
+      "kind": "Druh",
+      "create": "Založit",
+      "created": "Umístění založeno"
+    },
+    "assistantHint": "Řekni nebo napiš, co na tomhle místě je. Věci se zapíšou sem.",
+    "assistantExamples": {
+      "a": "Jsou tu tři krabice šroubů a akušroubovák",
+      "b": "Založ tu police 1 až 4"
     }
   }
 }

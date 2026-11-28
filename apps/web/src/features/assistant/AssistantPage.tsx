@@ -5,6 +5,7 @@ import {
   History,
   Loader2,
   MessageSquarePlus,
+  ListPlus,
   Mic,
   MicOff,
   SendHorizontal,
@@ -41,6 +42,7 @@ import { useCurrentLocation } from "../../lib/currentLocation";
 import { useStoredState } from "../../lib/storage";
 import { useAuth } from "../auth/AuthProvider";
 import ChangeSetCard from "./ChangeSetCard";
+import DictationPanel from "./DictationPanel";
 import {
   shouldSpeak,
   speak,
@@ -95,6 +97,8 @@ export function assistantErrorText(err: unknown, t: TFunction): string {
 }
 
 interface AssistantPageProps {
+  /** Rovnou otevřít diktování bez rukou (např. z obchůzky). */
+  dictation?: boolean;
   /** Vložený do panelu na jiné stránce: bez seznamu konverzací a nadpisu. */
   embedded?: boolean;
   /** Vlastní ukázkové zprávy (místo výchozích). */
@@ -113,6 +117,7 @@ export default function AssistantPage({
   examples,
   hint,
   contextLocationId,
+  dictation = false,
 }: AssistantPageProps = {}) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -130,6 +135,8 @@ export default function AssistantPage({
   const [text, setText] = useStoredState("assistant.draft", "");
   const [params, setParams] = useSearchParams();
   const initialPrompt = useRef(params.get("prompt"));
+  // diktování seznamu bez rukou: z obchůzky, nebo z hlavního tlačítka (?mic=1)
+  const [dictating, setDictating] = useState(dictation || params.get("mic") === "1");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -518,6 +525,16 @@ export default function AssistantPage({
               />
             </div>
           </div>
+          {dictating && (
+            <DictationPanel
+              disabled={busy}
+              onClose={() => setDictating(false)}
+              onSubmit={(message) => {
+                setDictating(false);
+                void send(message, false);
+              }}
+            />
+          )}
           {mic.listening && (
             <p role="status" className="flex items-center gap-2 text-sm text-red-600">
               <span className="size-2 animate-pulse rounded-full bg-red-600" aria-hidden />
@@ -560,6 +577,15 @@ export default function AssistantPage({
             >
               {micEnabled ? <Mic className="size-5" /> : <MicOff className="size-5" />}
             </button>
+            <IconButton
+              label={t("assistant.dictation.open")}
+              aria-pressed={dictating}
+              disabled={busy}
+              onClick={() => setDictating((v) => !v)}
+              className="!size-11 border border-slate-300 dark:border-slate-700"
+            >
+              <ListPlus className="size-5" />
+            </IconButton>
             {speaking && ttsSupported() && (
               <IconButton
                 label={t("assistant.voice.stopSpeaking")}

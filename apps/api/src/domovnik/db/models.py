@@ -488,3 +488,16 @@ class OnboardingResponse(Base):
         ForeignKey("users.id", ondelete="SET NULL")
     )
     created_at: Mapped[datetime] = _now()
+
+
+class WalkthroughMark(Base):
+    """Umístění, které už obchůzka prošla (done) nebo vynechala (skipped)."""
+
+    __tablename__ = "walkthrough_marks"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    location_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("locations.id", ondelete="CASCADE"), unique=True
+    )
+    state: Mapped[str] = mapped_column(Text)
+    marked_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    marked_at: Mapped[datetime] = _now()

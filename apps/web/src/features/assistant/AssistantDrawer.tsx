@@ -15,6 +15,7 @@ export default function AssistantDrawer({
   examples,
   hint,
   contextLocationId,
+  dictation,
 }: {
   open: boolean;
   onClose: () => void;
@@ -22,6 +23,8 @@ export default function AssistantDrawer({
   hint: string;
   /** Umístění otevřené na stránce; předvyplní „Jsem tady“ v panelu. */
   contextLocationId?: string | null;
+  /** Rovnou otevřít diktování bez rukou. */
+  dictation?: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -40,6 +43,7 @@ export default function AssistantDrawer({
           examples={examples}
           hint={hint}
           contextLocationId={contextLocationId}
+          dictation={dictation}
         />
       </div>
     </Drawer>

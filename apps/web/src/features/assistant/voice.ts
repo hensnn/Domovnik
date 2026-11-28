@@ -163,3 +163,94 @@ export function useSpeechRecognition(
 
   return { supported, listening, interim, start, stop };
 }
+
+/**
+ * Souvislé diktování: mikrofon zůstává zapnutý, každá dořečená věta přijde do `onSegment`.
+ * Prohlížeč souvislé rozpoznávání po chvíli ticha sám ukončuje – dokud uživatel diktování
+ * nevypne, spustí se znovu. Ticho (`no-speech`) proto není chyba.
+ */
+export function useContinuousDictation(
+  onSegment: (text: string) => void,
+  onError: (code: string) => void,
+) {
+  const [listening, setListening] = useState(false);
+  const [interim, setInterim] = useState("");
+  const recRef = useRef<SpeechRecognitionLike | null>(null);
+  const wanted = useRef(false);
+  const restart = useRef<number | undefined>(undefined);
+  const beginRef = useRef<() => void>(() => {});
+  const cbRef = useRef({ onSegment, onError });
+  useEffect(() => {
+    cbRef.current = { onSegment, onError };
+  });
+  const supported = getRecognitionCtor() !== null;
+
+  useEffect(() => {
+    beginRef.current = () => {
+      const Ctor = getRecognitionCtor();
+      if (!Ctor || recRef.current) return;
+      const rec = new Ctor();
+      rec.lang = "cs-CZ";
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = (e) => {
+        let interimText = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i];
+          if (r.isFinal) {
+            const text = r[0].transcript.trim();
+            if (text) cbRef.current.onSegment(text);
+          } else interimText += r[0].transcript;
+        }
+        setInterim(interimText);
+      };
+      rec.onerror = (e) => {
+        if (e.error === "no-speech" || e.error === "aborted") return;
+        // bez oprávnění nemá smysl zkoušet dál; ostatní chyby jen ohlásíme a posloucháme dál
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") wanted.current = false;
+        cbRef.current.onError(e.error);
+      };
+      rec.onend = () => {
+        recRef.current = null;
+        setInterim("");
+        if (wanted.current) restart.current = window.setTimeout(() => beginRef.current(), 250);
+        else setListening(false);
+      };
+      recRef.current = rec;
+      try {
+        rec.start();
+      } catch {
+        recRef.current = null;
+        wanted.current = false;
+        setListening(false);
+        cbRef.current.onError("start-failed");
+      }
+    };
+  });
+
+  const start = useCallback(() => {
+    if (wanted.current || !getRecognitionCtor()) return;
+    wanted.current = true;
+    setListening(true);
+    beginRef.current();
+  }, []);
+
+  const stop = useCallback(() => {
+    wanted.current = false;
+    window.clearTimeout(restart.current);
+    recRef.current?.stop();
+    setListening(false);
+  }, []);
+
+  useEffect(
+    () => () => {
+      wanted.current = false;
+      window.clearTimeout(restart.current);
+      recRef.current?.abort();
+      recRef.current = null;
+    },
+    [],
+  );
+
+  return { supported, listening, interim, start, stop };
+}

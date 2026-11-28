@@ -15,6 +15,7 @@ import AddFromPhotoPage from "./features/photos/AddFromPhotoPage";
 import ScanPage from "./features/scan/ScanPage";
 import SettingsPage from "./features/settings/SettingsPage";
 import TagsPage from "./features/tags/TagsPage";
+import WalkthroughPage from "./features/walkthrough/WalkthroughPage";
 
 export default function App() {
   const navigate = useNavigate();
@@ -39,6 +40,8 @@ export default function App() {
         <Route path="scan" element={<ScanPage />} />
         <Route path="inventory" element={<InventoryPage />} />
         <Route path="inventory/:id" element={<InventoryPage />} />
+        <Route path="walkthrough" element={<WalkthroughPage />} />
+        <Route path="walkthrough/:id" element={<WalkthroughPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<DashboardPage />} />
       </Route>
