@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Route, Routes, useNavigate } from "react-router-dom";
 
 import Layout from "./components/Layout";
+import { useThemeSetting } from "./components/useTheme";
 import AssistantPage from "./features/assistant/AssistantPage";
 import CapturePage from "./features/capture/CapturePage";
 import CategoriesPage from "./features/categories/CategoriesPage";
@@ -20,6 +21,8 @@ import WalkthroughPage from "./features/walkthrough/WalkthroughPage";
 
 export default function App() {
   const navigate = useNavigate();
+  // motiv platí i pro stránky mimo hlavní rozvržení (dotazník přes celou obrazovku)
+  useThemeSetting();
   // hned po vytvoření prvního účtu nabídni dotazník (jinak ho nabízí pruh na přehledu)
   useEffect(() => {
     if (takeFreshSetup()) navigate("/onboarding?part=household", { replace: true });

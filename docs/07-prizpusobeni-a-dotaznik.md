@@ -1,6 +1,6 @@
-# Přizpůsobení aplikace a úvodní dotazník (návrh, 2026-11-28)
+# Přizpůsobení aplikace a úvodní dotazník
 
-> Stav: **návrh ke schválení**, nic z toho není implementováno. Před realizací vznikne ADR (`docs/adr/0002-…`), protože jde o rozšíření nad rámec `01-navrh.md`.
+> Stav: **implementováno** ve větvi `feat/prizpusobeni` (2026-11-28). Rozhodnutí a odchylky od tohoto návrhu jsou v `docs/adr/0002-prizpusobeni-a-dotaznik.md`; kde se liší, platí ADR a kód. Hlavní rozdíly: moduly jsou samostatné přepínače `modules.*` (ne seznam `modules.enabled`), otázka „různě podle místa“ nastaví podrobnost „důležité zvlášť“ a založí vypnutou šablonu pravidla, a navíc přibyly doplňující otázky k zatřídění (viz ADR, bod 6).
 
 ## 1. Proč
 

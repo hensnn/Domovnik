@@ -1,7 +1,7 @@
-# Stav projektu (k 2026-11-06)
+# Stav projektu (k 2026-11-28)
 
 ## Hotovo
-Vše je sloučené ve větvi **`feat/integrace`** (obsahuje všechny níže uvedené části; ostatní větve jsou jen průběžné kroky).
+Vše až po „Kontrolu nálezů v celé šířce“ je sloučené ve větvi **`feat/integrace`**. Přizpůsobení (poslední blok tabulky) je ve větvi **`feat/prizpusobeni`**, která z ní vychází.
 
 | Část | Obsah |
 |---|---|
@@ -25,7 +25,16 @@ Vše je sloučené ve větvi **`feat/integrace`** (obsahuje všechny níže uved
 
 | + | Kontrola nálezů z fotky v celé šířce okna: skupiny „Co řešit“ (bez názvu / bez kategorie / bez umístění / hotové), podle umístění, kategorie a rozhodnutí; sbalitelné skupiny i řádky, přesun dialogem (kategorie + umístění, i nové), hromadný výběr a přetahování mezi skupinami |
 
-Testy: backend 178, web 145 (vše zelené, lint a typy také).
+| + | **Přizpůsobení** (`docs/07-prizpusobeni-a-dotaznik.md`, `docs/adr/0002-prizpusobeni-a-dotaznik.md`, migrace 0007–0010): |
+| | Úvodní dotazník (`/onboarding`): 12 otázek pro domácnost (admin) + 4 osobní; z odpovědí vznikne plán (nastavení, pravidla pro AI, kostra domu a kategorií), který se před použitím ukáže a jde vrátit |
+| | Nastavení řídí rozhraní: pole ve formuláři věci, hlavní tlačítko (fotka / diktování / psaní), dlaždice přehledu, zapnuté moduly, režim „Jen základní“ na stránce Nastavení |
+| | Chování AI podle nastavení: styl názvů, podrobnost evidence, „zeptej se“ / „odhadni a označ ke kontrole“, domovské místo věcí |
+| | Doplňující otázky k zatřídění po nahrání fotky (karty nad seznamem nálezů) a otázky s tlačítky v chatu |
+| | Obchůzka (`/walkthrough`): plnění místnost po místnosti s postupem; diktování seznamu bez rukou („další… hotovo“) |
+| | Rychlý příjem (`/capture`): fotka nebo poznámka na jedno klepnutí, AI ji zpracuje později; funguje i bez spojení |
+| | Učení ze zvyků (návrhy pravidel v Knihovně AI) a zdraví inventáře na přehledu |
+
+Testy: backend 246, web 202 (vše zelené, lint a typy také).
 
 ## Jak to spustit (vývoj)
 ```bash
@@ -60,7 +69,12 @@ Kontroly: `pnpm lint`, `pnpm test` (API testy vyžadují běžící DB; vytvář
 - Offline fronta zápisů (vytvoření/přesun bez spojení) není hotová; backend je připravený (klientské `id`). Offline lze zatím jen číst uložená data.
 - Service worker a kamera (QR) nešlo v testovacím prohlížeči ověřit – vyzkoušej na telefonu přes HTTPS.
 - Font DejaVu v PDF štítcích: porovnej text licence (`assets/fonts/LICENSE-DejaVu.txt`) s oficiálním zněním.
-- Čtení fotek proti skutečnému Gemini zatím nikdo nezkoušel (jen falešný poskytovatel a testy).
+- Čtení fotek proti skutečnému Gemini zatím nikdo nezkoušel (jen falešný poskytovatel a testy). Totéž platí pro nové věty v promptech a doplňující otázky od modelu.
+- Diktování bez rukou a focení v rychlém příjmu jsou ověřené jen testy s falešným rozpoznáváním řeči – na telefonu přes HTTPS je potřeba je vyzkoušet.
+- Rychlý příjem zpracovává frontu ve vlákně API (worker není); po restartu se rozpracované záznamy vrátí do fronty až při dalším spuštění zpracování.
+- Učení ze zvyků bere v úvahu jen opravy při kontrole nálezů z fotek, ne úpravy v chatu.
+- Moduly Zápůjčky, Nákupní seznam a Pojistný report neexistují; dotazník o ně jen projeví zájem.
+- Dev tip: když Postgres poslouchá jen na `127.0.0.1`, nastav `DATABASE_URL` s `127.0.0.1` místo `localhost` – jinak každé připojení čeká 3 s na IPv6 a testy se vlečou.
 - Dev tip: relační cookie je sdílená mezi porty `localhost`; při souběžných dev serverech se session navzájem přepisují.
 - Optimistické zamykání: změna primární fotky zvyšuje `version` věci, UI proto věc po nahrání fotek načítá znovu.
 - Zbývá: MQTT (zatím vypnuté dle rozhodnutí), Home Assistant přes MCP, webhooky, hlasový engine na serveru (Whisper/Piper), worker na pozadí, skutečné nasazení na Proxmox – viz `docs/04-postup-claude-code.md` a `docs/odlozene-otazky.md`.

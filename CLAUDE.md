@@ -21,6 +21,9 @@ Z kořene repa (vyžaduje `pnpm`, `uv`, Docker; `uv` na Windows bývá v `%APPDA
 
 - Štítky a inventura (F5b): `GET /api/v1/labels/pdf` (reportlab + font DejaVu v `apps/api/src/domovnik/assets/fonts`, QR = `label_code`), `GET /api/v1/resolve?code=` pro skener, `/api/v1/inventory/sessions`. PWA: `vite-plugin-pwa` (service worker se generuje při `pnpm build`; funkce `urlPattern` ve `vite.config.ts` se serializují do SW – nesmí používat proměnné z konfigurace). Ikony PWA: `cd apps/api && uv run python ../web/scripts/make-icons.py`. Kamera vyžaduje HTTPS nebo localhost.
 
+- Přizpůsobení (ADR 0002, `docs/07-prizpusobeni-a-dotaznik.md`): dotazník `/api/v1/onboarding` (`services/onboarding.py`, vyhodnocení bez AI), styl AI z nastavení (`ai/style.py` – jen pevné věty), doplňující otázky (`ai/followup.py`, ve stejném volání jako čtení fotky), obchůzka `/api/v1/walkthrough`, rychlý příjem `/api/v1/captures` (fronta běží ve vlákně API; `POST /captures/process`), návrhy pravidel ze zvyků `/api/v1/knowledge/suggestions`, zdraví inventáře `GET /api/v1/stats/health`. Nové nastavení čte web přes `useSetting(key, fallback)`.
+- Když Postgres poslouchá jen na `127.0.0.1`, spouštěj testy s `DATABASE_URL=postgresql://…@127.0.0.1:5432/domovnik` (s `localhost` každé připojení čeká na IPv6).
+
 Poznámky: TypeScript je připnutý na `~5.9`, protože `typescript-eslint` zatím nepodporuje TS 7. `just` se nepoužívá (nahrazují ho skripty v kořenovém `package.json`).
 
 ## Neměnná architektonická pravidla
