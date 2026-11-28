@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { api_, useApiMutation } from "../../api/hooks";
+import { api_, useApiMutation, useSetting } from "../../api/hooks";
 import type { Item, ItemStatus } from "../../api/types";
 import { CategorySelect, LocationSelect, TagInput } from "../../components/Pickers";
 import {
@@ -16,6 +16,7 @@ import {
   useToast,
 } from "../../components/ui";
 import { useCurrentLocation } from "../../lib/currentLocation";
+import { asPreset, detailsOpen, showMainField } from "../../lib/prefs";
 
 const STATUSES: ItemStatus[] = ["stored", "in_use", "lent", "repair", "discarded", "sold", "lost"];
 const CONDITIONS = ["", "new", "good", "worn", "broken"];
@@ -67,7 +68,7 @@ function initial(
     description: item?.description ?? "",
     notes: item?.notes ?? "",
     is_consumable: item?.is_consumable ?? false,
-    unit: item?.unit ?? "ks",
+    unit: item?.unit ?? "", // prázdné = výchozí jednotka z nastavení (items.default_unit)
     min_quantity: item?.min_quantity ?? "",
     home_location_id: item?.home_location_id ?? null,
     brand: item?.brand ?? "",
@@ -87,6 +88,30 @@ function initial(
 }
 
 const orNull = (s: string) => (s.trim() === "" ? null : s.trim());
+
+/** Je v sekci „Další údaje“ něco vyplněného? (pak se rozbalí i v úspornější předvolbě) */
+function hasDetails(f: FormState): boolean {
+  return (
+    f.is_consumable ||
+    !!f.home_location_id ||
+    [
+      f.aliases,
+      f.description,
+      f.min_quantity,
+      f.brand,
+      f.model,
+      f.serial_no,
+      f.ean,
+      f.condition,
+      f.purchase_date,
+      f.purchase_price,
+      f.purchase_place,
+      f.warranty_until,
+      f.expires_at,
+      f.est_value,
+    ].some((v) => v.trim() !== "")
+  );
+}
 
 /** Formulář pro vytvoření i úpravu věci. */
 export default function ItemForm({
@@ -108,6 +133,9 @@ export default function ItemForm({
   const { t } = useTranslation();
   const toast = useToast();
   const [here] = useCurrentLocation(); // „Jsem tady“ = výchozí umístění nové věci
+  const preset = asPreset(useSetting<string>("ui.item_fields", "full"));
+  const showPrices = useSetting<boolean>("items.show_prices", true);
+  const defaultUnit = useSetting<string>("items.default_unit", "ks").trim() || "ks";
   const [f, setF] = useState<FormState>(() =>
     copyFrom
       ? initial(
@@ -117,7 +145,20 @@ export default function ItemForm({
         )
       : initial(item, presetLocation ?? (item ? null : here), presetCategory),
   );
-  const [more, setMore] = useState(!!item || !!copyFrom);
+  // co bylo vyplněné na začátku, zůstává vidět i v úspornější předvolbě
+  const [start] = useState(f);
+  const [showAll, setShowAll] = useState(false);
+  const [more, setMore] = useState(() =>
+    detailsOpen(preset, !!item || !!copyFrom, hasDetails(start)),
+  );
+  const visible = {
+    category: showMainField(preset, !!start.category_id, showAll),
+    status: showMainField(preset, start.status !== "stored", showAll),
+    tags: showMainField(preset, start.tags.length > 0, showAll),
+    purchasePrice: showPrices || !!start.purchase_price || showAll,
+    estValue: showPrices || !!start.est_value || showAll,
+  };
+  const hidesSomething = Object.values(visible).some((v) => !v);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }));
 
@@ -135,7 +176,7 @@ export default function ItemForm({
         description: orNull(f.description),
         notes: orNull(f.notes),
         is_consumable: f.is_consumable,
-        unit: f.unit.trim() || "ks",
+        unit: f.unit.trim() || defaultUnit,
         min_quantity: orNull(f.min_quantity),
         home_location_id: f.home_location_id,
         brand: orNull(f.brand),
@@ -190,28 +231,38 @@ export default function ItemForm({
         )}
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("items.category")}>
-          {(id) => (
-            <CategorySelect id={id} value={f.category_id} onChange={(v) => set("category_id", v)} />
+      {(visible.category || visible.status) && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {visible.category && (
+            <Field label={t("items.category")}>
+              {(id) => (
+                <CategorySelect
+                  id={id}
+                  value={f.category_id}
+                  onChange={(v) => set("category_id", v)}
+                />
+              )}
+            </Field>
           )}
-        </Field>
-        <Field label={t("items.status")}>
-          {(id) => (
-            <Select
-              id={id}
-              value={f.status}
-              onChange={(e) => set("status", e.target.value as ItemStatus)}
-            >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {t(`status.${s}`)}
-                </option>
-              ))}
-            </Select>
+          {visible.status && (
+            <Field label={t("items.status")}>
+              {(id) => (
+                <Select
+                  id={id}
+                  value={f.status}
+                  onChange={(e) => set("status", e.target.value as ItemStatus)}
+                >
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {t(`status.${s}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
           )}
-        </Field>
-      </div>
+        </div>
+      )}
 
       {!item && (
         <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
@@ -239,24 +290,40 @@ export default function ItemForm({
         </div>
       )}
 
-      <Field label={t("items.tags")}>
-        {(id) => <TagInput id={id} value={f.tags} onChange={(v) => set("tags", v)} />}
-      </Field>
+      {visible.tags && (
+        <Field label={t("items.tags")}>
+          {(id) => <TagInput id={id} value={f.tags} onChange={(v) => set("tags", v)} />}
+        </Field>
+      )}
       <Field label={t("items.notes")}>
         {(id) => (
           <Textarea id={id} value={f.notes} onChange={(e) => set("notes", e.target.value)} />
         )}
       </Field>
 
-      <button
-        type="button"
-        onClick={() => setMore((m) => !m)}
-        className="flex items-center gap-1 text-sm font-medium text-brand-700 dark:text-brand-100"
-        aria-expanded={more}
-      >
-        <ChevronDown className={`size-4 transition-transform ${more ? "rotate-180" : ""}`} />
-        {t("items.moreDetails")}
-      </button>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <button
+          type="button"
+          onClick={() => setMore((m) => !m)}
+          className="flex items-center gap-1 text-sm font-medium text-brand-700 dark:text-brand-100"
+          aria-expanded={more}
+        >
+          <ChevronDown className={`size-4 transition-transform ${more ? "rotate-180" : ""}`} />
+          {t("items.moreDetails")}
+        </button>
+        {hidesSomething && (
+          <button
+            type="button"
+            onClick={() => {
+              setShowAll(true);
+              setMore(true);
+            }}
+            className="text-sm text-slate-500 underline-offset-2 hover:underline"
+          >
+            {t("items.showAllFields")}
+          </button>
+        )}
+      </div>
 
       {more && (
         <div className="space-y-4 rounded-lg border border-slate-200 p-3 dark:border-slate-800">
@@ -330,7 +397,12 @@ export default function ItemForm({
             />
             <Field label={t("items.unit")} className="w-24">
               {(id) => (
-                <Input id={id} value={f.unit} onChange={(e) => set("unit", e.target.value)} />
+                <Input
+                  id={id}
+                  value={f.unit}
+                  placeholder={defaultUnit}
+                  onChange={(e) => set("unit", e.target.value)}
+                />
               )}
             </Field>
             <Field
@@ -359,16 +431,18 @@ export default function ItemForm({
                 />
               )}
             </Field>
-            <Field label={t("items.purchasePrice")}>
-              {(id) => (
-                <Input
-                  id={id}
-                  inputMode="decimal"
-                  value={f.purchase_price}
-                  onChange={(e) => set("purchase_price", e.target.value)}
-                />
-              )}
-            </Field>
+            {visible.purchasePrice && (
+              <Field label={t("items.purchasePrice")}>
+                {(id) => (
+                  <Input
+                    id={id}
+                    inputMode="decimal"
+                    value={f.purchase_price}
+                    onChange={(e) => set("purchase_price", e.target.value)}
+                  />
+                )}
+              </Field>
+            )}
             <Field label={t("items.purchasePlace")}>
               {(id) => (
                 <Input
@@ -378,16 +452,18 @@ export default function ItemForm({
                 />
               )}
             </Field>
-            <Field label={t("items.estValue")}>
-              {(id) => (
-                <Input
-                  id={id}
-                  inputMode="decimal"
-                  value={f.est_value}
-                  onChange={(e) => set("est_value", e.target.value)}
-                />
-              )}
-            </Field>
+            {visible.estValue && (
+              <Field label={t("items.estValue")}>
+                {(id) => (
+                  <Input
+                    id={id}
+                    inputMode="decimal"
+                    value={f.est_value}
+                    onChange={(e) => set("est_value", e.target.value)}
+                  />
+                )}
+              </Field>
+            )}
             <Field label={t("items.warranty")}>
               {(id) => (
                 <Input

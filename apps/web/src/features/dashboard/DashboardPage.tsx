@@ -7,19 +7,31 @@ import {
   Package,
   ScanLine,
   ShieldAlert,
+  SlidersHorizontal,
   Sparkles,
   Tags,
   Timer,
   Trash2,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { useDashboard, useLocations } from "../../api/hooks";
+import { api_, useApiMutation, useDashboard, useLocations, useSetting } from "../../api/hooks";
 import type { Item } from "../../api/types";
-import { Card, EmptyState, Spinner, errorMessage } from "../../components/ui";
+import {
+  Button,
+  Card,
+  Checkbox,
+  EmptyState,
+  IconButton,
+  Modal,
+  Spinner,
+  errorMessage,
+} from "../../components/ui";
 import { formatDate, formatDateTime, formatQty } from "../../lib/format";
+import { DASHBOARD_WIDGETS, type DashboardWidget, activeWidgets } from "../../lib/prefs";
 import { useAuth } from "../auth/AuthProvider";
 import OnboardingBanner from "../onboarding/OnboardingBanner";
 
@@ -28,6 +40,10 @@ export default function DashboardPage() {
   const { me, can } = useAuth();
   const { data, isPending, isError, error } = useDashboard();
   const { data: locs = [] } = useLocations(true);
+  const widgets = activeWidgets(useSetting<unknown>("ui.dashboard_widgets", null));
+  const labelsOn = useSetting<boolean>("modules.labels", true);
+  const inventoryOn = useSetting<boolean>("modules.inventory", true);
+  const [customizing, setCustomizing] = useState(false);
   if (isPending) return <Spinner />;
   if (isError)
     return (
@@ -37,6 +53,8 @@ export default function DashboardPage() {
     );
   const c = data.counts;
   const name = (id: string | null) => locs.find((l) => l.id === id)?.full_name ?? "–";
+  const show = (w: DashboardWidget) => widgets.includes(w);
+  const lists = show("low_stock") || show("warranty") || show("expiring") || show("recent");
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-3 md:p-5">
@@ -58,43 +76,59 @@ export default function DashboardPage() {
         >
           <Sparkles className="size-4" /> {t("nav.assistant")}
         </Link>
+        <IconButton label={t("dashboard.customize")} onClick={() => setCustomizing(true)}>
+          <SlidersHorizontal className="size-5" />
+        </IconButton>
       </div>
 
       <OnboardingBanner />
 
-      <div className="grid grid-cols-2 gap-3">
-        <Link
-          to="/scan"
-          className="flex items-center gap-3 rounded-xl bg-brand-600 p-4 font-semibold text-white hover:bg-brand-700"
-        >
-          <ScanLine className="size-6" /> {t("scan.title")}
-        </Link>
-        <Link
-          to="/inventory"
-          className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 font-semibold hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
-        >
-          <ClipboardCheck className="size-6 text-brand-600" /> {t("inventory.nav")}
-        </Link>
-      </div>
+      {show("quick") && (labelsOn || inventoryOn) && (
+        <div className="grid grid-cols-2 gap-3">
+          {labelsOn && (
+            <Link
+              to="/scan"
+              className="flex items-center gap-3 rounded-xl bg-brand-600 p-4 font-semibold text-white hover:bg-brand-700"
+            >
+              <ScanLine className="size-6" /> {t("scan.title")}
+            </Link>
+          )}
+          {inventoryOn && (
+            <Link
+              to="/inventory"
+              className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 font-semibold hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800"
+            >
+              <ClipboardCheck className="size-6 text-brand-600" /> {t("inventory.nav")}
+            </Link>
+          )}
+        </div>
+      )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat to="/items" icon={<Package />} label={t("dashboard.items")} value={c.items} />
-        <Stat
-          to="/locations"
-          icon={<FolderTree />}
-          label={t("dashboard.locations")}
-          value={c.locations}
-        />
-        <Stat
-          to="/categories"
-          icon={<Tags />}
-          label={t("dashboard.categories")}
-          value={c.categories}
-        />
-        <Stat to="/items?trash=1" icon={<Trash2 />} label={t("dashboard.trash")} value={c.trash} />
-      </div>
+      {show("stats") && (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Stat to="/items" icon={<Package />} label={t("dashboard.items")} value={c.items} />
+          <Stat
+            to="/locations"
+            icon={<FolderTree />}
+            label={t("dashboard.locations")}
+            value={c.locations}
+          />
+          <Stat
+            to="/categories"
+            icon={<Tags />}
+            label={t("dashboard.categories")}
+            value={c.categories}
+          />
+          <Stat
+            to="/items?trash=1"
+            icon={<Trash2 />}
+            label={t("dashboard.trash")}
+            value={c.trash}
+          />
+        </div>
+      )}
 
-      {(c.unplaced > 0 || c.uncategorized > 0) && (
+      {show("alerts") && (c.unplaced > 0 || c.uncategorized > 0) && (
         <div className="grid gap-3 md:grid-cols-2">
           {c.unplaced > 0 && (
             <Alert to="/items?unplaced=1" tone="amber" icon={<HelpCircle className="size-5" />}>
@@ -109,56 +143,149 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <ListCard
-          title={t("dashboard.lowStock")}
-          icon={<AlertTriangle className="size-4 text-amber-600" />}
-          items={data.low_stock}
-          more={c.low_stock > data.low_stock.length ? "/items?low_stock=1" : undefined}
-          meta={(i) => formatQty(i.total_quantity, i.unit)}
-        />
-        <ListCard
-          title={t("dashboard.warranty")}
-          icon={<ShieldAlert className="size-4 text-sky-600" />}
-          items={data.warranty_soon}
-          meta={(i) => formatDate(i.warranty_until)}
-        />
-        <ListCard
-          title={t("dashboard.expiring")}
-          icon={<Timer className="size-4 text-red-600" />}
-          items={data.expiring_soon}
-          meta={(i) => formatDate(i.expires_at)}
-        />
-        <Card className="!p-0">
-          <h2 className="border-b border-slate-200 px-4 py-3 font-semibold dark:border-slate-800">
-            {t("dashboard.recent")}
-          </h2>
-          {data.recent_movements.length === 0 ? (
-            <EmptyState title={t("dashboard.noMovements")} />
-          ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-              {data.recent_movements.map((m) => (
-                <li key={m.id}>
-                  <Link
-                    to={`/items/${m.item_id}`}
-                    className="block px-4 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                  >
-                    <div className="flex justify-between gap-2">
-                      <span className="font-medium">{t(`movement.${m.kind}`)}</span>
-                      <span className="text-xs text-slate-500">{formatDateTime(m.moved_at)}</span>
-                    </div>
-                    <div className="truncate text-xs text-slate-500">
-                      {m.from_location_id && `${name(m.from_location_id)} → `}
-                      {m.to_location_id ? name(m.to_location_id) : ""}
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+      {lists && (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {show("low_stock") && (
+            <ListCard
+              title={t("dashboard.lowStock")}
+              icon={<AlertTriangle className="size-4 text-amber-600" />}
+              items={data.low_stock}
+              more={c.low_stock > data.low_stock.length ? "/items?low_stock=1" : undefined}
+              meta={(i) => formatQty(i.total_quantity, i.unit)}
+            />
           )}
-        </Card>
-      </div>
+          {show("warranty") && (
+            <ListCard
+              title={t("dashboard.warranty")}
+              icon={<ShieldAlert className="size-4 text-sky-600" />}
+              items={data.warranty_soon}
+              meta={(i) => formatDate(i.warranty_until)}
+            />
+          )}
+          {show("expiring") && (
+            <ListCard
+              title={t("dashboard.expiring")}
+              icon={<Timer className="size-4 text-red-600" />}
+              items={data.expiring_soon}
+              meta={(i) => formatDate(i.expires_at)}
+            />
+          )}
+          {show("recent") && (
+            <Card className="!p-0">
+              <h2 className="border-b border-slate-200 px-4 py-3 font-semibold dark:border-slate-800">
+                {t("dashboard.recent")}
+              </h2>
+              {data.recent_movements.length === 0 ? (
+                <EmptyState title={t("dashboard.noMovements")} />
+              ) : (
+                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {data.recent_movements.map((m) => (
+                    <li key={m.id}>
+                      <Link
+                        to={`/items/${m.item_id}`}
+                        className="block px-4 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      >
+                        <div className="flex justify-between gap-2">
+                          <span className="font-medium">{t(`movement.${m.kind}`)}</span>
+                          <span className="text-xs text-slate-500">
+                            {formatDateTime(m.moved_at)}
+                          </span>
+                        </div>
+                        <div className="truncate text-xs text-slate-500">
+                          {m.from_location_id && `${name(m.from_location_id)} → `}
+                          {m.to_location_id ? name(m.to_location_id) : ""}
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
+        </div>
+      )}
+
+      <CustomizeDialog
+        key={widgets.join(",")}
+        open={customizing}
+        current={widgets}
+        onClose={() => setCustomizing(false)}
+      />
     </div>
+  );
+}
+
+/** Výběr dlaždic přehledu (uživatelské nastavení ui.dashboard_widgets). */
+function CustomizeDialog({
+  open,
+  current,
+  onClose,
+}: {
+  open: boolean;
+  current: DashboardWidget[];
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [picked, setPicked] = useState<DashboardWidget[]>(current);
+  const [error, setError] = useState<string | null>(null);
+  const done = () => {
+    void qc.invalidateQueries({ queryKey: ["settings"] });
+    setError(null);
+    onClose();
+  };
+  const fail = (e: unknown) => setError(errorMessage(e));
+  const save = useApiMutation(
+    () =>
+      api_.putSetting(
+        "ui.dashboard_widgets",
+        DASHBOARD_WIDGETS.filter((w) => picked.includes(w)),
+        "user",
+      ),
+    { invalidate: false, onSuccess: done },
+  );
+  const reset = useApiMutation(() => api_.resetSetting("ui.dashboard_widgets", "user"), {
+    invalidate: false,
+    onSuccess: done,
+  });
+  const busy = save.isPending || reset.isPending;
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("dashboard.customize")}
+      footer={
+        <>
+          <Button disabled={busy} onClick={() => reset.mutate(undefined, { onError: fail })}>
+            {t("dashboard.resetWidgets")}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={() => save.mutate(undefined, { onError: fail })}
+          >
+            {t("common.save")}
+          </Button>
+        </>
+      }
+    >
+      <p className="mb-3 text-sm text-slate-500">{t("dashboard.customizeHint")}</p>
+      <div className="space-y-2">
+        {DASHBOARD_WIDGETS.map((w) => (
+          <Checkbox
+            key={w}
+            label={t(`dashboard.widget.${w}`)}
+            checked={picked.includes(w)}
+            onChange={(on) => setPicked(on ? [...picked, w] : picked.filter((x) => x !== w))}
+          />
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-red-600">
+          {error}
+        </p>
+      )}
+    </Modal>
   );
 }
 

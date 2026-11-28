@@ -13,7 +13,14 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { api_, useApiMutation, useItem, useItemMovements, useLocations } from "../../api/hooks";
+import {
+  api_,
+  useApiMutation,
+  useItem,
+  useItemMovements,
+  useLocations,
+  useSetting,
+} from "../../api/hooks";
 import type { Item, Placement } from "../../api/types";
 import { LocationSelect } from "../../components/Pickers";
 import { TagBadge } from "../../components/TagBadge";
@@ -226,6 +233,9 @@ export default function ItemDetail({ id, onClose }: { id: string; onClose: () =>
 
 function Details({ item }: { item: Item }) {
   const { t } = useTranslation();
+  const showPrices = useSetting<boolean>("items.show_prices", true);
+  const money = (value: string | null) =>
+    value && showPrices ? formatMoney(value, item.currency) : null;
   const rows: [string, ReactNode][] = [
     [t("items.brand"), item.brand],
     [t("items.model"), item.model],
@@ -237,14 +247,11 @@ function Details({ item }: { item: Item }) {
       item.home_location_id ? <HomeName id={item.home_location_id} /> : null,
     ],
     [t("items.purchaseDate"), item.purchase_date ? formatDate(item.purchase_date) : null],
-    [
-      t("items.purchasePrice"),
-      item.purchase_price ? formatMoney(item.purchase_price, item.currency) : null,
-    ],
+    [t("items.purchasePrice"), money(item.purchase_price)],
     [t("items.purchasePlace"), item.purchase_place],
     [t("items.warranty"), item.warranty_until ? formatDate(item.warranty_until) : null],
     [t("items.expires"), item.expires_at ? formatDate(item.expires_at) : null],
-    [t("items.estValue"), item.est_value ? formatMoney(item.est_value, item.currency) : null],
+    [t("items.estValue"), money(item.est_value)],
     [t("items.minQuantity"), item.min_quantity ? formatQty(item.min_quantity, item.unit) : null],
     [t("items.aliases"), item.aliases.length ? item.aliases.join(", ") : null],
   ];

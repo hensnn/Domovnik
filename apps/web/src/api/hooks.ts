@@ -109,6 +109,13 @@ export const useLocationFiles = (id: string | undefined) =>
     enabled: !!id,
   });
 
+/** Efektivní hodnota jednoho nastavení (než se načte nebo když chybí, vrací `fallback`). */
+export function useSetting<T>(key: string, fallback: T): T {
+  const { data } = useSettings();
+  const value = data?.find((s) => s.key === key)?.value;
+  return value === undefined || value === null ? fallback : (value as T);
+}
+
 export const useAiStatus = () =>
   useQuery({
     queryKey: ["ai", "status"],

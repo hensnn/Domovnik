@@ -7,8 +7,12 @@ import {
   FolderTree,
   LayoutDashboard,
   LogOut,
+  type LucideIcon,
+  Mic,
   MoreHorizontal,
   Package,
+  PenLine,
+  Plus,
   ScanLine,
   Search,
   Settings as SettingsIcon,
@@ -20,7 +24,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet } from "react-router-dom";
 
+import { useSetting } from "../api/hooks";
 import { useAuth } from "../features/auth/AuthProvider";
+import { type PrimaryAction, asInput, primaryAction } from "../lib/prefs";
 import CommandPalette from "./CommandPalette";
 import CurrentLocationChip from "./CurrentLocationChip";
 import { InstallBanner, InstallButton } from "./InstallApp";
@@ -44,10 +50,25 @@ const NAV = [
 const MOBILE_MAIN = [NAV[0], NAV[1]] as const;
 const MOBILE_AFTER = [NAV[2]] as const;
 const MOBILE_MORE = [NAV[3], NAV[4], NAV[5], NAV[6], NAV[7]] as const;
-/** Další položky jen v postranním menu na desktopu (na mobilu: tlačítko Skenovat v hlavičce a přehled). */
+/** Další položky podle zapnutých modulů (postranní menu; na mobilu v „Více“). */
 const EXTRA_NAV = [
-  { to: "/scan", key: "scan.nav", icon: ScanLine },
-  { to: "/inventory", key: "inventory.nav", icon: ClipboardCheck },
+  { to: "/scan", key: "scan.nav", icon: ScanLine, module: "modules.labels" },
+  { to: "/inventory", key: "inventory.nav", icon: ClipboardCheck, module: "modules.inventory" },
+] as const;
+
+const ACTION_ICONS: Record<PrimaryAction["icon"], LucideIcon> = {
+  camera: Camera,
+  mic: Mic,
+  pen: PenLine,
+  plus: Plus,
+};
+
+/** Způsoby přidání v nabídce hlavního tlačítka (ui.primary_input = mixed). */
+const ADD_OPTIONS = [
+  { to: "/add-photo", key: "nav.addPhoto", icon: Camera },
+  { to: "/assistant?mic=1", key: "nav.dictate", icon: Mic },
+  { to: "/assistant", key: "nav.write", icon: PenLine },
+  { to: "/items?new=1", key: "nav.addManual", icon: Package },
 ] as const;
 
 export default function Layout() {
@@ -56,8 +77,18 @@ export default function Layout() {
   const canWrite = can("items:write");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   useLiveUpdates();
   useThemeSetting();
+  const action = primaryAction(asInput(useSetting<string>("ui.primary_input", "photo")));
+  const ActionIcon = ACTION_ICONS[action.icon];
+  const modules: Record<string, boolean> = {
+    "modules.labels": useSetting<boolean>("modules.labels", true),
+    "modules.inventory": useSetting<boolean>("modules.inventory", true),
+    "modules.walkthrough": useSetting<boolean>("modules.walkthrough", true),
+    "modules.capture": useSetting<boolean>("modules.capture", true),
+  };
+  const extraNav = EXTRA_NAV.filter((n) => modules[n.module]);
 
   return (
     <div className="flex h-full flex-col md:flex-row">
@@ -68,12 +99,21 @@ export default function Layout() {
         </div>
         {canWrite && (
           <div className="px-2 pb-2">
-            <NavLink
-              to="/add-photo"
-              className="flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              <Camera className="size-5" /> {t("nav.addPhoto")}
-            </NavLink>
+            {action.to ? (
+              <NavLink
+                to={action.to}
+                className="flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
+              >
+                <ActionIcon className="size-5" /> {t(action.label)}
+              </NavLink>
+            ) : (
+              <button
+                onClick={() => setAddOpen(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
+              >
+                <ActionIcon className="size-5" /> {t(action.label)}
+              </button>
+            )}
           </div>
         )}
         <nav className="flex-1 space-y-1 px-2">
@@ -94,7 +134,7 @@ export default function Layout() {
               <Icon className="size-5" /> {t(key)}
             </NavLink>
           ))}
-          {EXTRA_NAV.map(({ to, key, icon: Icon }) => (
+          {extraNav.map(({ to, key, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -144,14 +184,16 @@ export default function Layout() {
               Ctrl K
             </kbd>
           </button>
-          <Link
-            to="/scan"
-            aria-label={t("scan.title")}
-            title={t("scan.title")}
-            className="grid size-10 shrink-0 place-items-center rounded-lg text-slate-700 hover:bg-slate-200/70 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            <ScanLine className="size-5" />
-          </Link>
+          {modules["modules.labels"] && (
+            <Link
+              to="/scan"
+              aria-label={t("scan.title")}
+              title={t("scan.title")}
+              className="grid size-10 shrink-0 place-items-center rounded-lg text-slate-700 hover:bg-slate-200/70 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <ScanLine className="size-5" />
+            </Link>
+          )}
           <div className="order-last basis-full md:order-none md:basis-auto">
             <CurrentLocationChip />
           </div>
@@ -172,19 +214,30 @@ export default function Layout() {
           {MOBILE_MAIN.map((n) => (
             <MobileLink key={n.to} item={n} />
           ))}
-          {canWrite ? (
+          {!canWrite ? (
+            <span />
+          ) : action.to ? (
             <NavLink
-              to="/add-photo"
-              aria-label={t("nav.addPhoto")}
+              to={action.to}
+              aria-label={t(action.label)}
               className="flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium text-brand-600"
             >
               <span className="-mt-4 flex size-11 items-center justify-center rounded-full bg-brand-600 text-white shadow-md">
-                <Camera className="size-6" />
+                <ActionIcon className="size-6" />
               </span>
-              {t("nav.addShort")}
+              {t(action.short)}
             </NavLink>
           ) : (
-            <span />
+            <button
+              onClick={() => setAddOpen(true)}
+              aria-label={t(action.label)}
+              className="flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium text-brand-600"
+            >
+              <span className="-mt-4 flex size-11 items-center justify-center rounded-full bg-brand-600 text-white shadow-md">
+                <ActionIcon className="size-6" />
+              </span>
+              {t(action.short)}
+            </button>
           )}
           {MOBILE_AFTER.map((n) => (
             <MobileLink key={n.to} item={n} />
@@ -201,7 +254,7 @@ export default function Layout() {
 
       <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title={t("nav.more")}>
         <ul className="space-y-1">
-          {MOBILE_MORE.map(({ to, key, icon: Icon }) => (
+          {[...MOBILE_MORE, ...extraNav].map(({ to, key, icon: Icon }) => (
             <li key={to}>
               <NavLink
                 to={to}
@@ -215,6 +268,22 @@ export default function Layout() {
           <li className="px-3 pt-2">
             <InstallButton className="w-full" size="md" onDone={() => setMoreOpen(false)} />
           </li>
+        </ul>
+      </Modal>
+
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title={t("nav.addTitle")}>
+        <ul className="space-y-1">
+          {ADD_OPTIONS.map(({ to, key, icon: Icon }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                onClick={() => setAddOpen(false)}
+                className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <Icon className="size-5 text-brand-600" /> {t(key)}
+              </NavLink>
+            </li>
+          ))}
         </ul>
       </Modal>
 

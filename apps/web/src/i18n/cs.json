@@ -23,7 +23,14 @@
     "addPhoto": "Přidat z fotky",
     "addShort": "Přidat",
     "more": "Více",
-    "mobile": "Hlavní navigace"
+    "mobile": "Hlavní navigace",
+    "add": "Přidat",
+    "addTitle": "Jak chceš přidat věci?",
+    "dictate": "Nadiktovat",
+    "dictateShort": "Diktovat",
+    "write": "Napsat asistentovi",
+    "writeShort": "Napsat",
+    "addManual": "Zapsat ručně"
   },
   "common": {
     "none": "— žádná —",
@@ -388,7 +395,10 @@
       "warranty": "Končí záruka",
       "expiring": "Brzy expiruje",
       "recent": "Poslední pohyby"
-    }
+    },
+    "customize": "Upravit přehled",
+    "customizeHint": "Vyber, co chceš na přehledu vidět. Platí jen pro tebe.",
+    "resetWidgets": "Vrátit výchozí"
   },
   "items": {
     "searchPlaceholder": "Hledat věc…",
@@ -529,7 +539,8 @@
       "delete": "Přesunout do koše",
       "deleteHint": "Vybrané věci půjdou do koše, odkud je lze obnovit.",
       "result": "Hotovo: {{ok}}, selhalo: {{failed}}"
-    }
+    },
+    "showAllFields": "Zobrazit všechna pole"
   },
   "locations": {
     "add": "Přidat umístění",
@@ -630,7 +641,10 @@
     "activate": "Aktivovat",
     "onboarding": "Průvodce přizpůsobením",
     "onboardingHint": "Znovu projdi otázky o tom, jak evidenci vedete. Uvidíš, co se změní, než to použiješ.",
-    "onboardingStart": "Spustit průvodce"
+    "onboardingStart": "Spustit průvodce",
+    "simpleMode": "Jen základní",
+    "allSettings": "Všechna nastavení",
+    "modeLabel": "Rozsah nastavení"
   },
   "assistant": {
     "history": "Historie",

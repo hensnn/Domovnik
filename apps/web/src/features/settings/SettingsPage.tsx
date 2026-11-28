@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { api_, useApiMutation, useSettings, useTokens, useUsers } from "../../api/hooks";
 import type { SettingDef } from "../../api/types";
@@ -21,6 +21,8 @@ import {
   useToast,
 } from "../../components/ui";
 import { formatDateTime } from "../../lib/format";
+import { visibleSettings } from "../../lib/prefs";
+import { useStoredState } from "../../lib/storage";
 import { useAuth } from "../auth/AuthProvider";
 
 type Tab = string; // skupina nastavení | "account" | "users"
@@ -31,12 +33,14 @@ export default function SettingsPage() {
   const { data, isPending } = useSettings();
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>(searchParams.get("tab") ?? "ui");
+  const [simple, setSimple] = useStoredState("settings.simple", true);
 
+  // v jednoduchém režimu jen skupiny, které mají aspoň jednu základní položku
   const groups = useMemo(() => {
     const map = new Map<string, string>();
-    data?.forEach((s) => map.set(s.group, s.group_label));
+    visibleSettings(data ?? [], simple).forEach((s) => map.set(s.group, s.group_label));
     return [...map.entries()];
-  }, [data]);
+  }, [data, simple]);
 
   if (isPending) return <Spinner />;
 
@@ -45,6 +49,12 @@ export default function SettingsPage() {
     ...groups,
     ...(isAdmin ? ([["users", t("settings.users")]] as [string, string][]) : []),
   ];
+  // odkaz na skupinu, která v jednoduchém režimu není vidět (např. ?tab=mqtt), ji ukáže celou
+  const tabHidden = !tabs.some(([key]) => key === tab);
+  const groupDefs = visibleSettings(
+    data!.filter((s) => s.group === tab),
+    simple && !tabHidden,
+  );
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-3 p-3 md:flex-row md:p-5">
@@ -52,6 +62,32 @@ export default function SettingsPage() {
         className="flex gap-1 overflow-x-auto md:w-52 md:shrink-0 md:flex-col"
         aria-label={t("nav.settings")}
       >
+        <div
+          role="group"
+          aria-label={t("settings.modeLabel")}
+          className="flex shrink-0 gap-1 rounded-lg bg-slate-100 p-1 text-xs font-medium md:mb-2 dark:bg-slate-800"
+        >
+          {(
+            [
+              [true, t("settings.simpleMode")],
+              [false, t("settings.allSettings")],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={String(value)}
+              aria-pressed={simple === value}
+              onClick={() => setSimple(value)}
+              className={clsx(
+                "flex-1 whitespace-nowrap rounded-md px-2 py-1.5",
+                simple === value
+                  ? "bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-100"
+                  : "text-slate-500",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         {tabs.map(([key, label]) => (
           <button
             key={key}
@@ -70,14 +106,41 @@ export default function SettingsPage() {
       </nav>
       <div className="min-w-0 flex-1 space-y-3">
         {tab === "account" ? (
-          <AccountTab />
+          <>
+            <OnboardingCard />
+            <AccountTab />
+          </>
         ) : tab === "users" ? (
           <UsersTab />
         ) : (
-          <GroupTab group={tab} defs={data!.filter((s) => s.group === tab)} />
+          <GroupTab group={tab} defs={groupDefs} />
         )}
       </div>
     </div>
+  );
+}
+
+/** Znovuspuštění úvodního dotazníku (domácí část jen admin). */
+function OnboardingCard() {
+  const { t } = useTranslation();
+  const { isAdmin } = useAuth();
+  const linkCls =
+    "inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800";
+  return (
+    <Card className="space-y-2">
+      <h2 className="font-semibold">{t("settings.onboarding")}</h2>
+      <p className="text-sm text-slate-500">{t("settings.onboardingHint")}</p>
+      <div className="flex flex-wrap gap-2">
+        {isAdmin && (
+          <Link to="/onboarding?part=household" className={linkCls}>
+            {t("settings.onboardingStart")} · {t("onboarding.part.household")}
+          </Link>
+        )}
+        <Link to="/onboarding?part=user" className={linkCls}>
+          {t("settings.onboardingStart")} · {t("onboarding.part.user")}
+        </Link>
+      </div>
+    </Card>
   );
 }
 
