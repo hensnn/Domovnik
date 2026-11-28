@@ -142,7 +142,10 @@ def _worker(
 async def chat(
     body: ChatIn, request: Request, rc: RequestCtx = Depends(deps.ai_chat)
 ) -> StreamingResponse:
-    """Konverzace se streamem událostí: `conversation`, `tool_call`, `change_set`, `message`, `done`."""
+    """Konverzace se streamem událostí.
+
+    `conversation`, `tool_call`, `change_set`, `question` (otázka s možnostmi), `message`, `done`.
+    """
     q: queue.Queue[dict[str, Any] | None] = queue.Queue()
     threading.Thread(
         target=_worker,
@@ -203,6 +206,7 @@ def ask(body: AskIn, request: Request, rc: RequestCtx = Depends(deps.ai_chat)) -
         "answer": result.reply,
         "conversation_id": str(result.conversation_id),
         "change_sets": result.change_sets,
+        "questions": result.questions,
         "error": result.error,
     }
 

@@ -306,6 +306,7 @@ export type ChatEvent =
   | { type: "conversation"; conversation_id: string }
   | { type: "tool_call"; name: string; arguments?: Record<string, unknown> }
   | { type: "change_set"; change_set: ChangeSet }
+  | { type: "question"; question: string; options: string[] }
   | { type: "message"; text: string }
   | { type: "done"; conversation_id: string; reply: string; error?: string | null }
   | { type: "error"; message: string };
@@ -398,6 +399,8 @@ export interface PhotoAnalysis {
   file_id: string;
   scene?: string | null;
   detections: Detection[];
+  /** doplňující otázky k zatřídění (jen dokud jsou jejich nálezy nerozhodnuté) */
+  questions?: FollowUpQuestion[];
 }
 
 export interface DetectionOverrides {
@@ -427,6 +430,24 @@ export interface RefineEdit {
   choice?: "pending" | "accept" | "reject" | "merge";
   changes: DetectionOverrides;
   location?: { id: string | null; path: string[]; label: string; is_new: boolean };
+}
+
+/** Možnost doplňující otázky: text (od AI / název umístění) nebo klíč překladu + úpravy konceptu. */
+export interface FollowUpOption {
+  id: string;
+  label: string | null;
+  label_key: string | null;
+  edits: RefineEdit[];
+}
+
+export interface FollowUpQuestion {
+  id: string;
+  kind: "ai" | "where" | "duplicates" | "uncertain";
+  text: string | null;
+  detection_ids: string[];
+  /** čísla položek v kontrole (od 1) */
+  indexes: number[];
+  options: FollowUpOption[];
 }
 
 export interface RefineResult {

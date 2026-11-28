@@ -11,13 +11,12 @@ from __future__ import annotations
 
 import json
 import uuid
-from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from domovnik.ai import style, vision
+from domovnik.ai import followup, style, vision
 from domovnik.ai.providers import get_provider
 from domovnik.ai.providers.base import Message, Provider, ProviderError
 from domovnik.db.models import PhotoAnalysis
@@ -169,50 +168,7 @@ def _sanitize_edit(db: Session, raw: Any, dets: list[dict[str, Any]]) -> dict[st
     idx = raw.get("index")
     if not isinstance(idx, int) or isinstance(idx, bool) or not 1 <= idx <= len(dets):
         return None
-    det = dets[idx - 1]
-    edit: dict[str, Any] = {"detection_id": det["id"], "index": idx, "changes": {}}
-
-    choice = raw.get("choice")
-    if choice in ("accept", "reject", "pending") or (choice == "merge" and det.get("matched_item")):
-        edit["choice"] = choice
-
-    ch: dict[str, Any] = edit["changes"]
-    if isinstance(raw.get("name"), str) and raw["name"].strip():
-        ch["name"] = raw["name"].strip()[:200]
-    if raw.get("quantity") is not None:
-        try:
-            q = Decimal(str(raw["quantity"]))
-        except (InvalidOperation, ValueError):
-            q = Decimal(0)
-        if q > 0:
-            ch["quantity"] = float(q)
-    if isinstance(raw.get("unit"), str) and raw["unit"].strip():
-        ch["unit"] = raw["unit"].strip()[:20]
-    cat = _clean_list(raw.get("category_path"), limit=6, max_len=120)
-    if cat:
-        ch["category_path"] = cat
-    tags = _clean_list(raw.get("tags"), limit=20, max_len=60)
-    if tags is not None and isinstance(raw.get("tags"), list):
-        ch["tags"] = tags
-    for key, limit in (("brand", 120), ("model", 120), ("notes", 2000)):
-        if isinstance(raw.get(key), str):
-            ch[key] = raw[key].strip()[:limit]
-    loc_path = _clean_list(raw.get("location_path"), limit=8, max_len=120)
-    if loc_path:
-        found = locations.find_path(db, loc_path)
-        edit["location"] = {
-            "id": str(found.id) if found else None,
-            "path": loc_path,
-            "label": _label(loc_path),
-            "is_new": found is None,
-        }
-        if found:
-            ch["location_id"] = str(found.id)
-        else:
-            ch["location_path"] = loc_path
-    if not ch and "choice" not in edit:
-        return None
-    return edit
+    return followup.sanitize_edit(db, raw, dets[idx - 1], idx)
 
 
 def refine(

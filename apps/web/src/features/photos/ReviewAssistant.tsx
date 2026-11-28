@@ -33,16 +33,19 @@ export default function ReviewAssistant({
   apply,
   undo,
   onClose,
+  seed = "",
 }: {
   analysisId: string;
   getDraft: () => RefineDraftItem[];
   apply: (edits: RefineEdit[]) => { undo: UndoEntry[]; touched: string[]; indexes: number[] };
   undo: (entries: UndoEntry[]) => void;
   onClose: () => void;
+  /** předvyplněný text (např. doplňující otázka, na kterou chce uživatel odpovědět po svém) */
+  seed?: string;
 }) {
   const { t } = useTranslation();
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(seed);
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
   const touch = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;

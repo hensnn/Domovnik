@@ -62,6 +62,7 @@ export function toChatEvent(msg: SseMessage): ChatEvent | null {
     case "conversation":
     case "tool_call":
     case "change_set":
+    case "question":
     case "message":
     case "done":
     case "error":

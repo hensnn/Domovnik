@@ -57,6 +57,8 @@ interface ChatItem {
   voice?: boolean;
   tools?: string[];
   changeSets?: ChangeSet[];
+  /** doplňující otázky s možnostmi na klepnutí (nástroj ask_user) */
+  questions?: { question: string; options: string[] }[];
   error?: string;
   pending?: boolean;
 }
@@ -75,6 +77,7 @@ export function toolLabelKey(name: string): string {
     "find_duplicates",
     "get_item_history",
     "get_stats",
+    "ask_user",
     "propose_changes",
     "confirm_pending_changes",
   ];
@@ -202,6 +205,12 @@ export default function AssistantPage({
                 ...(m.changeSets ?? []).filter((c) => c.id !== e.change_set.id),
                 e.change_set,
               ],
+            }));
+            break;
+          case "question":
+            patchLast((m) => ({
+              ...m,
+              questions: [...(m.questions ?? []), { question: e.question, options: e.options }],
             }));
             break;
           case "message":
@@ -480,12 +489,16 @@ export default function AssistantPage({
               </div>
             </div>
           )}
-          {items.map((m) => (
+          {items.map((m, i) => (
             <Message
               key={m.id}
               item={m}
               progress={m.pending ? progress : null}
               canWrite={canWrite}
+              // odpovědět klepnutím jde jen na poslední zprávu a jen když asistent zrovna nepíše
+              onAnswer={
+                i === items.length - 1 && !busy ? (text) => void send(text, false) : undefined
+              }
             />
           ))}
           <div ref={endRef} />
@@ -618,10 +631,12 @@ function Message({
   item,
   progress,
   canWrite,
+  onAnswer,
 }: {
   item: ChatItem;
   progress: string | null;
   canWrite: boolean;
+  onAnswer?: (text: string) => void;
 }) {
   const { t } = useTranslation();
   const mine = item.role === "user";
@@ -649,6 +664,30 @@ function Message({
         {item.changeSets?.map((cs) => (
           <div key={cs.id} className="text-left">
             <ChangeSetCard changeSet={cs} canWrite={canWrite} />
+          </div>
+        ))}
+        {item.questions?.map((q, qi) => (
+          <div
+            key={qi}
+            role="group"
+            aria-label={q.question}
+            className="space-y-1.5 rounded-xl border border-brand-200 bg-brand-50/60 p-2.5 text-left dark:border-brand-700/40 dark:bg-brand-700/10"
+          >
+            <p className="text-sm font-medium">{q.question}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {q.options.map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  disabled={!onAnswer}
+                  onClick={() => onAnswer?.(o)}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:border-brand-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900"
+                >
+                  {o}
+                </button>
+              ))}
+            </div>
+            {onAnswer && <p className="text-xs text-slate-500">{t("assistant.questionHint")}</p>}
           </div>
         ))}
         {item.error && (

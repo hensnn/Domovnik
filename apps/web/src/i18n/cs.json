@@ -688,7 +688,8 @@
       "get_item_history": "Čtu historii věci…",
       "get_stats": "Počítám statistiky…",
       "propose_changes": "Připravuji návrh změn…",
-      "confirm_pending_changes": "Potvrzuji změny…"
+      "confirm_pending_changes": "Potvrzuji změny…",
+      "ask_user": "Chystám otázku…"
     },
     "voice": {
       "start": "Mluvit (klepni nebo podrž)",
@@ -702,7 +703,8 @@
       "denied": "Přístup k mikrofonu byl zamítnut. Povol ho v nastavení prohlížeče.",
       "noSpeech": "Nic jsem neslyšel, zkus to znovu.",
       "error": "Rozpoznávání řeči selhalo ({{code}})."
-    }
+    },
+    "questionHint": "Klepni na možnost, nebo odpověz vlastními slovy."
   },
   "changes": {
     "title": "Navrhované změny",
@@ -922,7 +924,41 @@
     "save_one": "Uložit ({{count}} věc)",
     "save_few": "Uložit ({{count}} věci)",
     "save_many": "Uložit ({{count}} věcí)",
-    "save_other": "Uložit ({{count}} věcí)"
+    "save_other": "Uložit ({{count}} věcí)",
+    "questions": {
+      "title": "Doplňující otázky",
+      "progress": "Otázka {{step}} z {{total}}",
+      "about_one": "Týká se položky č. {{items}}.",
+      "about_few": "Týká se položek č. {{items}}.",
+      "about_other": "Týká se položek č. {{items}}.",
+      "kind": {
+        "where_one": "Kde tahle věc je?",
+        "where_few": "Kde tyhle věci jsou?",
+        "where_other": "Kde tyhle věci jsou?",
+        "duplicates_one": "Tahle věc už v evidenci nejspíš je. Co s ní?",
+        "duplicates_few": "Tyhle {{count}} věci už v evidenci nejspíš jsou. Co s nimi?",
+        "duplicates_other": "Těchto {{count}} věcí už v evidenci nejspíš je. Co s nimi?",
+        "uncertain_one": "Tuhle věc jsem poznal jen nejistě. Zapsat ji?",
+        "uncertain_few": "Tyhle {{count}} věci jsem poznal jen nejistě. Zapsat je?",
+        "uncertain_other": "Těchto {{count}} věcí jsem poznal jen nejistě. Zapsat je?"
+      },
+      "option": {
+        "merge": "Přičíst kusy k existující",
+        "new": "Zapsat jako nové",
+        "reject": "Nezapisovat",
+        "accept": "Zapsat"
+      },
+      "other": "Jiné…",
+      "otherSeed": "K otázce „{{question}}“: ",
+      "skip": "Přeskočit",
+      "undo": "Vrátit odpověď",
+      "locked": "Vrátit jde jen poslední odpověď.",
+      "hide": "Skrýt",
+      "show": "Zobrazit otázky",
+      "prev": "Předchozí otázka",
+      "next": "Další otázka",
+      "summary": "Doplňující otázky: zodpovězeno {{answered}} z {{total}}"
+    }
   },
   "onboarding": {
     "title": "Přizpůsobení aplikace",

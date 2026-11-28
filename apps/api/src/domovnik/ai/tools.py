@@ -221,6 +221,27 @@ def tool_specs(*, can_write: bool, voice_confirm: bool) -> list[ToolSpec]:
             {"type": "object", "properties": {}},
         ),
     ]
+    if not voice_confirm:  # hlasem se čte odpověď; tlačítka by nebylo kde ukázat
+        specs.append(
+            ToolSpec(
+                "ask_user",
+                "Položí uživateli doplňující otázku s možnostmi, na které jen klepne. Použij, "
+                "když potřebuješ rozhodnutí a možnosti jdou vyjmenovat (která věc, které umístění, "
+                "která kategorie). Nic nemění. Po zavolání ukonči odpověď jednou krátkou větou.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "question": {"type": "string", "description": "krátká otázka česky"},
+                        "options": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                            "description": "2–4 krátké možnosti; uživatel může odpovědět i jinak",
+                        },
+                    },
+                    "required": ["question", "options"],
+                },
+            )
+        )
     if can_write:
         specs.append(
             ToolSpec(
@@ -268,6 +289,8 @@ class ToolRuntime:
     context_location_id: uuid.UUID | None = None
     context_location: str | None = None
     change_sets: list[dict[str, Any]] = field(default_factory=list)
+    # otázky položené nástrojem ask_user v tomto kole (web je ukáže jako tlačítka)
+    questions: list[dict[str, Any]] = field(default_factory=list)
 
     def call(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -279,6 +302,22 @@ class ToolRuntime:
             return {"error": exc.message}
         except (TypeError, ValueError) as exc:
             return {"error": f"Neplatné parametry nástroje: {exc}"}
+
+    # --- otázka na uživatele -------------------------------------------------------------
+
+    def _t_ask_user(self, question: str, options: list[str]) -> dict[str, Any]:
+        text = " ".join(str(question).split())[:300]
+        opts = list(
+            dict.fromkeys(" ".join(str(o).split())[:80] for o in (options or []) if str(o).strip())
+        )[:4]
+        if not text or len(opts) < 2:
+            raise ValidationFailed("Otázka potřebuje text a aspoň dvě možnosti.")
+        self.questions.append({"question": text, "options": opts})
+        return {
+            "status": "asked",
+            "note": "Otázka je zobrazena uživateli jako tlačítka. Ukonči odpověď jednou krátkou "
+            "větou a počkej na jeho volbu – možnosti už neopakuj.",
+        }
 
     # --- čtení ---------------------------------------------------------------------------
 

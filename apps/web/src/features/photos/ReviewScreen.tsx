@@ -47,6 +47,7 @@ import {
 import DetectionRow from "./DetectionRow";
 import MoveDialog from "./MoveDialog";
 import PhotoViewer from "./PhotoViewer";
+import FollowUpQuestions from "./FollowUpQuestions";
 import ReviewAssistant from "./ReviewAssistant";
 
 const MODES: GroupMode[] = ["triage", "location", "category", "decision"];
@@ -76,6 +77,7 @@ export default function ReviewScreen({
   const [active, setActive] = useState<string | null>(null);
   const [viewer, setViewer] = useState(false);
   const [assistant, setAssistant] = useState(false);
+  const [assistantSeed, setAssistantSeed] = useState("");
   const [labels, setLabels] = useState<Record<string, string>>({});
   const [flash, setFlash] = useState<Set<string>>(new Set());
   const [mode, setMode] = useState<GroupMode>("triage");
@@ -264,6 +266,15 @@ export default function ReviewScreen({
         </div>
 
         <div className="mt-2 min-w-0 space-y-3 lg:mt-0">
+          <FollowUpQuestions
+            questions={analysis.questions ?? []}
+            apply={applyEdits}
+            undo={undoEdits}
+            onOther={(question) => {
+              setAssistantSeed(t("photos.questions.otherSeed", { question }));
+              setAssistant(true);
+            }}
+          />
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="mr-auto font-semibold">{t("photos.found", { count: dets.length })}</h2>
             <Button size="sm" onClick={toggleAllGroups} disabled={dets.length === 0}>
@@ -494,6 +505,8 @@ export default function ReviewScreen({
       <div className="sticky bottom-0 -mx-3 mt-4 border-t border-slate-200 bg-white/95 px-3 py-3 backdrop-blur md:-mx-5 md:px-5 dark:border-slate-800 dark:bg-slate-900/95">
         {assistant && (
           <ReviewAssistant
+            key={assistantSeed}
+            seed={assistantSeed}
             analysisId={analysis.id}
             getDraft={() => buildDraft(dets, latest.current)}
             apply={applyEdits}

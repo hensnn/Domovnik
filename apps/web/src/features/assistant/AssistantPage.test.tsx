@@ -245,4 +245,42 @@ describe("toolLabelKey", () => {
     expect(toolLabelKey("search_items")).toBe("assistant.tool.search_items");
     expect(toolLabelKey("neco_noveho")).toBe("assistant.tool.default");
   });
+
+  it("otázku asistenta ukáže jako tlačítka a klepnutí odešle odpověď", async () => {
+    let turn = 0;
+    const { calls } = mockFetch([
+      ...baseRoutes(),
+      [
+        /^POST \/ai\/chat$/,
+        () =>
+          ++turn === 1
+            ? sseResponse([
+                ["conversation", { conversation_id: "c1" }],
+                ["tool_call", { name: "ask_user", arguments: {} }],
+                ["question", { question: "Který šroubovák?", options: ["Křížový", "Plochý"] }],
+                ["message", { text: "Vyber prosím." }],
+                ["done", { conversation_id: "c1", reply: "Vyber prosím." }],
+              ])
+            : sseResponse([
+                ["message", { text: "Křížový je v garáži." }],
+                ["done", { conversation_id: "c1", reply: "Křížový je v garáži." }],
+              ]),
+      ],
+    ]);
+    renderWithProviders(<AssistantPage />);
+    const input = await screen.findByRole("textbox");
+    fireEvent.change(input, { target: { value: "Kde je šroubovák?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Odeslat" }));
+
+    const group = await screen.findByRole("group", { name: "Který šroubovák?" });
+    expect(group).toHaveTextContent("Klepni na možnost");
+    fireEvent.click(await screen.findByRole("button", { name: "Křížový" }));
+    expect(await screen.findByText("Křížový je v garáži.")).toBeInTheDocument();
+    const sent = calls
+      .filter((c) => c.path === "/ai/chat")
+      .map((c) => (c.body as { text: string }).text);
+    expect(sent).toEqual(["Kde je šroubovák?", "Křížový"]);
+    // na starší otázku už klepnout nejde (odpovídá se jen na poslední zprávu)
+    expect(screen.getByRole("button", { name: "Plochý" })).toBeDisabled();
+  });
 });

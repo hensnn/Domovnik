@@ -135,6 +135,27 @@ DEMO_PLAN: dict[str, Any] = {
 }
 
 
+# Ukázkové doplňující otázky k DEMO_DETECTIONS (čísla věcí od 1).
+DEMO_QUESTIONS: list[dict[str, Any]] = [
+    {
+        "text": "Na fotce vidím dvě police. Mám je založit jako umístění?",
+        "items": [1, 2],
+        "options": [
+            {"label": "Ano, do Police 1", "location_path": ["Dům", "Garáž", "Police 1"]},
+            {"label": "Ne, nechat, jak je"},
+        ],
+    },
+    {
+        "text": "Kam zařadit prodlužovací kabel?",
+        "items": [3],
+        "options": [
+            {"label": "Elektronika › Kabely", "category_path": ["Elektronika", "Kabely"]},
+            {"label": "Nářadí", "category_path": ["Nářadí"]},
+        ],
+    },
+]
+
+
 class DemoProvider(FakeProvider):
     """Vývojový „asistent“ bez API klíče (zapíná se proměnnou DOMOVNIK_FAKE_AI=1).
 
@@ -179,7 +200,10 @@ class DemoProvider(FakeProvider):
                         ensure_ascii=False,
                     )
                 )
-            return text(json.dumps(DEMO_DETECTIONS, ensure_ascii=False))
+            demo = dict(DEMO_DETECTIONS)
+            if "questions" in json_schema.get("properties", {}):
+                demo["questions"] = DEMO_QUESTIONS
+            return text(json.dumps(demo, ensure_ascii=False))
         last = messages[-1]
         if last.role == "tool":
             try:

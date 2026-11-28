@@ -36,6 +36,7 @@ class AgentResult:
     conversation_id: uuid.UUID
     reply: str
     change_sets: list[dict[str, Any]] = field(default_factory=list)
+    questions: list[dict[str, Any]] = field(default_factory=list)  # z nástroje ask_user
     tool_trace: list[dict[str, Any]] = field(default_factory=list)
     usage: Usage = field(default_factory=Usage)
     model: str = ""
@@ -49,7 +50,8 @@ a udržovat evidenci (přesuny, nové věci, kategorie, umístění). Odpovídej
 Pravidla:
 1. Na otázky „kde je…“, „co je v…“ vždy použij nástroje (search_items, get_location_contents…). \
 Nikdy si neodpovídej z hlavy a nevymýšlej umístění. Když nic nenajdeš, řekni to a nabídni, co lze zkusit.
-2. Když je výsledků víc a není jasné, o kterou věc jde, zeptej se (nabídni nejvýš 3 možnosti).
+2. Když je výsledků víc a není jasné, o kterou věc jde, zeptej se (nabídni nejvýš 3 možnosti). \
+Máš-li nástroj ask_user a možnosti jdou vyjmenovat, polož otázku jím – uživatel pak jen klepne.
 3. Data měň JEN přes nástroj propose_changes. Nikdy netvrď, že změna proběhla, dokud výsledek \
 nástroje nemá stav „applied“. Při stavu „proposed“ řekni, co se navrhuje, a že čeká na potvrzení.
 4. Před vytvořením nové věci zkontroluj duplicity (find_duplicates). Využívej existující kategorie \
@@ -239,6 +241,8 @@ def run_turn(
                     and runtime.change_sets
                 ):
                     emit({"type": "change_set", "change_set": runtime.change_sets[-1]})
+                if call.name == "ask_user" and "error" not in out:
+                    emit({"type": "question", **runtime.questions[-1]})
         else:
             final = ChatResult(
                 "Nepodařilo se to dokončit (příliš mnoho kroků). Zkus to prosím jinak.",
@@ -255,6 +259,7 @@ def run_turn(
 
     result.reply = (final.text if final else "").strip() or "Hotovo."
     result.change_sets = runtime.change_sets
+    result.questions = runtime.questions
     _save(
         db,
         conv,
