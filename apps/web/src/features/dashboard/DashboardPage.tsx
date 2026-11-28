@@ -21,6 +21,7 @@ import type { Item } from "../../api/types";
 import { Card, EmptyState, Spinner, errorMessage } from "../../components/ui";
 import { formatDate, formatDateTime, formatQty } from "../../lib/format";
 import { useAuth } from "../auth/AuthProvider";
+import OnboardingBanner from "../onboarding/OnboardingBanner";
 
 export default function DashboardPage() {
   const { t } = useTranslation();
@@ -58,6 +59,8 @@ export default function DashboardPage() {
           <Sparkles className="size-4" /> {t("nav.assistant")}
         </Link>
       </div>
+
+      <OnboardingBanner />
 
       <div className="grid grid-cols-2 gap-3">
         <Link

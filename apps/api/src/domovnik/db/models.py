@@ -470,3 +470,21 @@ class InventoryLine(Base):
     counted_qty: Mapped[Decimal | None] = mapped_column(Numeric(12, 3))
     result: Mapped[str] = mapped_column(Text, server_default="unchecked")
     counted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class OnboardingResponse(Base):
+    """Odpovědi na úvodní dotazník a co se podle nich nastavilo."""
+
+    __tablename__ = "onboarding_responses"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    scope: Mapped[str] = mapped_column(Text)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    questionnaire_version: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(Text, server_default="applied")
+    answers: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    profile: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    applied: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = _now()

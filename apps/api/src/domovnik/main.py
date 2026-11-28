@@ -21,6 +21,7 @@ from domovnik.api import (
     items,
     knowledge,
     labels,
+    onboarding,
     photos,
     system,
 )
@@ -116,5 +117,6 @@ for module in (
     inventory,
     labels,
     knowledge,
+    onboarding,
 ):
     app.include_router(module.router, prefix="/api/v1")

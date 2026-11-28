@@ -1,4 +1,5 @@
-import { Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { Route, Routes, useNavigate } from "react-router-dom";
 
 import Layout from "./components/Layout";
 import AssistantPage from "./features/assistant/AssistantPage";
@@ -8,14 +9,22 @@ import InventoryPage from "./features/inventory/InventoryPage";
 import KnowledgePage from "./features/knowledge/KnowledgePage";
 import ItemsPage from "./features/items/ItemsPage";
 import LocationsPage from "./features/locations/LocationsPage";
+import OnboardingPage from "./features/onboarding/OnboardingPage";
+import { takeFreshSetup } from "./features/onboarding/logic";
 import AddFromPhotoPage from "./features/photos/AddFromPhotoPage";
 import ScanPage from "./features/scan/ScanPage";
 import SettingsPage from "./features/settings/SettingsPage";
 import TagsPage from "./features/tags/TagsPage";
 
 export default function App() {
+  const navigate = useNavigate();
+  // hned po vytvoření prvního účtu nabídni dotazník (jinak ho nabízí pruh na přehledu)
+  useEffect(() => {
+    if (takeFreshSetup()) navigate("/onboarding?part=household", { replace: true });
+  }, [navigate]);
   return (
     <Routes>
+      <Route path="onboarding" element={<OnboardingPage />} />
       <Route element={<Layout />}>
         <Route index element={<DashboardPage />} />
         <Route path="items" element={<ItemsPage />} />

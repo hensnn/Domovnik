@@ -78,7 +78,11 @@ def validate_value(d: SettingDef, value: Any) -> Any:
     if t == "string_list":
         if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
             raise bad("očekává se seznam textů")
-        return value
+        if d.choices:
+            unknown = [x for x in value if x not in d.choices]
+            if unknown:
+                raise bad(f"neznámé hodnoty: {', '.join(unknown)}")
+        return list(dict.fromkeys(value))
     raise bad("nepodporovaný typ")  # pragma: no cover
 
 
@@ -97,6 +101,17 @@ def _raw_value(row: Setting, d: SettingDef) -> Any:
     return row.value["v"] if isinstance(row.value, dict) and "v" in row.value else row.value
 
 
+def stored_value(db: Session, key: str, user_id: uuid.UUID | None = None) -> tuple[bool, Any]:
+    """Hodnota uložená přesně v dané úrovni (globální / uživatelská): ``(existuje, hodnota)``.
+
+    Na rozdíl od ``get_value`` nepadá na vyšší úroveň ani na výchozí hodnotu – slouží k tomu,
+    aby šla změna později přesně vrátit.
+    """
+    d = _definition(key)
+    row = _row(db, key, user_id)
+    return (False, None) if row is None else (True, _raw_value(row, d))
+
+
 def get_value(db: Session, key: str, user_id: uuid.UUID | None = None) -> Any:
     """Efektivní hodnota: uživatelská (pokud je povolena) → globální → výchozí z registru."""
     d = _definition(key)
@@ -107,7 +122,7 @@ def get_value(db: Session, key: str, user_id: uuid.UUID | None = None) -> Any:
     row = _row(db, key, None)
     if row is not None:
         return _raw_value(row, d)
-    return d.default
+    return list(d.default) if isinstance(d.default, list) else d.default
 
 
 def set_value(
@@ -188,6 +203,7 @@ class SettingOut(BaseModel):
     value: Any  # u tajných hodnot maska nebo prázdný řetězec
     is_default: bool
     has_value: bool = False  # jen pro secret
+    tags: list[str] = []
 
 
 def list_effective(db: Session, user_id: uuid.UUID | None = None) -> list[SettingOut]:
@@ -232,6 +248,7 @@ def list_effective(db: Session, user_id: uuid.UUID | None = None) -> list[Settin
                 value=value,
                 is_default=row is None,
                 has_value=has,
+                tags=list(d.tags),
             )
         )
     return out

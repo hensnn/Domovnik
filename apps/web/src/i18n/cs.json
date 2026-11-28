@@ -272,7 +272,11 @@
     "noneHint": "Založ první výše.",
     "progress": "{{done}} / {{total}}",
     "progressLabel": "Průběh inventury",
-    "status": { "open": "Probíhá", "closed": "Uzavřena", "cancelled": "Zrušena" },
+    "status": {
+      "open": "Probíhá",
+      "closed": "Uzavřena",
+      "cancelled": "Zrušena"
+    },
     "appliedAt": "změny zapsány {{at}}",
     "result": {
       "unchecked": "Zbývá",
@@ -282,7 +286,11 @@
       "moved": "Jinde"
     },
     "filter": "Zobrazení řádků",
-    "filters": { "all": "Vše", "todo": "Zbývá", "diff": "Rozdíly" },
+    "filters": {
+      "all": "Vše",
+      "todo": "Zbývá",
+      "diff": "Rozdíly"
+    },
     "scan": "Skenovat",
     "scanHint": "Naskenovaná věc se odškrtne jako nalezená. Štítek umístění nastaví „Jsem tady“.",
     "scanTicked": "Nalezeno: {{name}}",
@@ -369,7 +377,18 @@
     "recent": "Poslední pohyby",
     "noMovements": "Zatím žádné pohyby.",
     "nothing": "Nic k řešení.",
-    "showAll": "Zobrazit vše"
+    "showAll": "Zobrazit vše",
+    "widget": {
+      "quick": "Skenovat a inventura",
+      "stats": "Počty",
+      "health": "Zdraví inventáře",
+      "capture": "Rychlý příjem",
+      "alerts": "Co chybí doplnit",
+      "low_stock": "Dochází zásoba",
+      "warranty": "Končí záruka",
+      "expiring": "Brzy expiruje",
+      "recent": "Poslední pohyby"
+    }
   },
   "items": {
     "searchPlaceholder": "Hledat věc…",
@@ -608,7 +627,10 @@
     "role": "Role",
     "inactive": "neaktivní",
     "deactivate": "Deaktivovat",
-    "activate": "Aktivovat"
+    "activate": "Aktivovat",
+    "onboarding": "Průvodce přizpůsobením",
+    "onboardingHint": "Znovu projdi otázky o tom, jak evidenci vedete. Uvidíš, co se změní, než to použiješ.",
+    "onboardingStart": "Spustit průvodce"
   },
   "assistant": {
     "history": "Historie",
@@ -743,7 +765,10 @@
       "category": "Kategorie",
       "decision": "Rozhodnutí"
     },
-    "toolbar": { "collapseAll": "Sbalit vše", "expandAll": "Rozbalit vše" },
+    "toolbar": {
+      "collapseAll": "Sbalit vše",
+      "expandAll": "Rozbalit vše"
+    },
     "group": {
       "unnamed": "Bez názvu",
       "unnamedHint": "Pojmenuj je – bez názvu se špatně hledají.",
@@ -884,5 +909,301 @@
     "save_few": "Uložit ({{count}} věci)",
     "save_many": "Uložit ({{count}} věcí)",
     "save_other": "Uložit ({{count}} věcí)"
+  },
+  "onboarding": {
+    "title": "Přizpůsobení aplikace",
+    "part": {
+      "household": "Domácnost",
+      "user": "Moje ovládání"
+    },
+    "intro": {
+      "household": "Pár otázek o tom, jak evidenci vedete. Podle odpovědí nastavím aplikaci i asistenta. Všechno jde později změnit v Nastavení.",
+      "user": "Čtyři otázky jen pro tebe: jak chceš věci zadávat a na čem."
+    },
+    "progress": "Otázka {{step}} z {{total}}",
+    "back": "Zpět",
+    "next": "Další",
+    "skipQuestion": "Přeskočit",
+    "finish": "Vyhodnotit",
+    "close": "Zavřít",
+    "dismiss": "Nechci vyplňovat",
+    "dismissed": "Dobře, dotazník už nabízet nebudu. Najdeš ho v Nastavení.",
+    "pickUpTo": "Vyber nejvýš {{count}}.",
+    "pickMany": "Můžeš vybrat víc možností.",
+    "customRoom": "Vlastní místnost",
+    "addCustom": "Přidat",
+    "loadingPlan": "Vyhodnocuji odpovědi…",
+    "noQuestions": "Tuhle část dotazníku může vyplnit jen administrátor.",
+    "banner": {
+      "household": "Přizpůsob si aplikaci: 12 otázek, asi 3 minuty.",
+      "user": "Nastav si ovládání: 4 krátké otázky.",
+      "start": "Začít",
+      "later": "Teď ne"
+    },
+    "result": {
+      "title": "Výsledek",
+      "profileTitle": "Jak vedete svůj majetek",
+      "planTitle": "Tohle nastavím",
+      "planHint": "Odškrtni, co nechceš. Všechno jde později změnit.",
+      "empty": "Všechno už odpovídá tvým odpovědím, není co měnit.",
+      "apply": "Použít",
+      "editAnswers": "Upravit odpovědi",
+      "from": "teď: {{value}}",
+      "group": {
+        "setting": "Nastavení",
+        "knowledge": "Pravidla pro AI",
+        "location": "Umístění",
+        "category": "Kategorie"
+      },
+      "disabledRule": "vypnuté, čeká na úpravu"
+    },
+    "done": {
+      "title": "Hotovo",
+      "summary_one": "Změnil jsem {{count}} nastavení.",
+      "summary_few": "Změnil jsem {{count}} nastavení.",
+      "summary_other": "Změnil jsem {{count}} nastavení.",
+      "nothing": "Odpovědi jsou uložené, nastavení se nezměnilo.",
+      "knowledge_one": "Přidal jsem {{count}} pravidlo do Knihovny AI.",
+      "knowledge_few": "Přidal jsem {{count}} pravidla do Knihovny AI.",
+      "knowledge_other": "Přidal jsem {{count}} pravidel do Knihovny AI.",
+      "structure": "Kostra domu a kategorií (jde vrátit):",
+      "revert": "Vrátit nastavení",
+      "reverted": "Nastavení je zpátky, jak bylo.",
+      "nextTitle": "Čím začít",
+      "continueUser": "Pokračovat mými 4 otázkami",
+      "home": "Na přehled"
+    },
+    "profile": {
+      "find": "Hledač",
+      "stock": "Skladník",
+      "assets": "Správce majetku",
+      "organize": "Organizátor"
+    },
+    "profileText": {
+      "find": "Chcete hlavně rychle najít, kde co je. Stačí málo údajů: název, místo a fotka police.",
+      "stock": "Chcete mít přehled o zásobách. U spotřebních věcí se vyplatí množství a minimální zásoba.",
+      "assets": "Zajímá vás hodnota, záruky a doklady. Vyplatí se fotit věc, typový štítek i účtenku.",
+      "organize": "Chcete pořádek a zbavit se zbytečností. Začněte nejhorším místem a nezařazenými věcmi."
+    },
+    "step": {
+      "walkthrough": "Projít dům místnost po místnosti (Obchůzka)",
+      "add_photo": "Vyfotit první polici",
+      "assistant": "Nadiktovat věci asistentovi",
+      "items": "Zapsat první věc ručně",
+      "labels": "Vytisknout štítky pro umístění",
+      "capture": "Zkusit rychlý příjem"
+    },
+    "value": {
+      "items": {
+        "granularity": {
+          "auto": "nechat na AI",
+          "container": "krabice a police",
+          "important": "důležité věci zvlášť",
+          "everything": "každá věc zvlášť"
+        }
+      },
+      "ui": {
+        "item_fields": {
+          "minimal": "jen základ",
+          "standard": "běžná",
+          "full": "všechna"
+        },
+        "primary_input": {
+          "photo": "fotka",
+          "voice": "diktování",
+          "text": "psaní",
+          "mixed": "nabídka všeho"
+        },
+        "default_view": {
+          "table": "tabulka",
+          "cards": "karty"
+        }
+      },
+      "ai": {
+        "trust_level": {
+          "ask": "vždy se zeptat",
+          "auto_small": "drobnosti sama",
+          "auto_all": "vše sama, jde vrátit"
+        },
+        "uncertainty": {
+          "ask": "zeptat se",
+          "guess_and_flag": "odhadnout a označit"
+        },
+        "naming_style": {
+          "short": "stručně",
+          "descriptive": "popisně",
+          "branded": "se značkou"
+        }
+      },
+      "voice": {
+        "speak_replies": {
+          "never": "nikdy",
+          "after_voice": "po hlasovém dotazu",
+          "always": "vždy"
+        }
+      }
+    },
+    "q": {
+      "goals": {
+        "title": "Proč si chcete věci evidovat?",
+        "o": {
+          "find": "Abych rychle našel, kde co je",
+          "stock": "Abych věděl, co dochází",
+          "value": "Kvůli hodnotě, zárukám a pojištění",
+          "declutter": "Chci pořádek a zbavit se zbytečností",
+          "lending": "Půjčuji věci a chci vědět komu",
+          "moving": "Čeká mě stěhování nebo rekonstrukce"
+        }
+      },
+      "areas": {
+        "title": "Co všechno budete evidovat?",
+        "hint": "Podle toho založím startovní kategorie.",
+        "o": {
+          "tools": "Nářadí a dílna",
+          "electronics": "Elektronika a kabely",
+          "kitchen": "Kuchyň a nádobí",
+          "supplies": "Zásoby (potraviny, drogerie)",
+          "clothes": "Oblečení a obuv",
+          "seasonal": "Sezónní věci (sport, Vánoce, kempování)",
+          "documents": "Dokumenty a doklady",
+          "books": "Knihy a hry",
+          "kids": "Dětské věci",
+          "garden": "Zahrada",
+          "vehicles": "Auto a kolo",
+          "hobby": "Hobby a sbírky"
+        }
+      },
+      "detail": {
+        "title": "Jak podrobně chcete evidovat?",
+        "hint": "Řídí, jak AI čte fotky a zapisuje věci.",
+        "o": {
+          "container": "Stačí krabice a police („Krabice Vánoce“)",
+          "important": "Důležité věci zvlášť, drobnosti hromadně",
+          "everything": "Každou věc zvlášť, včetně počtu kusů",
+          "mixed": "Různě podle místa"
+        }
+      },
+      "fields": {
+        "title": "Kolik údajů chcete u věci vyplňovat?",
+        "o": {
+          "minimal": "Jen název a místo",
+          "standard": "Název, místo, kategorie, fotka",
+          "extended": "Navíc značka, model, cena, záruka",
+          "full": "Všechno, co jde"
+        }
+      },
+      "housing": {
+        "title": "Kde věci máte?",
+        "o": {
+          "flat": "Byt",
+          "house": "Dům",
+          "house_plus": "Dům s dílnou, garáží nebo zahradou",
+          "multi": "Více míst (chata, sklep jinde…)"
+        }
+      },
+      "rooms": {
+        "title": "Které prostory chcete založit?",
+        "hint": "Nábytek a police přidáš později při obchůzce.",
+        "o": {
+          "hall": "Předsíň",
+          "kitchen": "Kuchyň",
+          "living": "Obývací pokoj",
+          "bedroom": "Ložnice",
+          "kids": "Dětský pokoj",
+          "office": "Pracovna",
+          "bathroom": "Koupelna",
+          "pantry": "Komora",
+          "cellar": "Sklep",
+          "attic": "Půda",
+          "garage": "Garáž",
+          "workshop": "Dílna",
+          "shed": "Zahradní domek"
+        }
+      },
+      "fixed_places": {
+        "title": "Mají u vás věci své stálé místo?",
+        "o": {
+          "yes": "Ano, většinou",
+          "partly": "Zčásti",
+          "no": "Spíš ne, často hledám"
+        }
+      },
+      "labels": {
+        "title": "Značíte krabice a police?",
+        "o": {
+          "qr": "Ano, chci tisknout QR štítky",
+          "handwritten": "Jen popisky rukou nebo fixou",
+          "none": "Ne"
+        }
+      },
+      "ai_autonomy": {
+        "title": "Kolik má AI dělat sama?",
+        "hint": "Mazání a slučování kategorií se potvrzuje vždy.",
+        "o": {
+          "ask": "Všechno mi nejdřív ukaž ke schválení",
+          "small": "Drobnosti udělej sama, větší změny ukaž",
+          "all": "Dělej vše, vrátit to umím"
+        }
+      },
+      "ai_uncertain": {
+        "title": "Když si AI není jistá, kam věc patří?",
+        "o": {
+          "ask": "Ať se zeptá",
+          "guess": "Ať odhadne a označí „ke kontrole“"
+        }
+      },
+      "naming": {
+        "title": "Jak pojmenovávat věci?",
+        "o": {
+          "short": "Stručně: „Kladivo“",
+          "descriptive": "Popisně: „Kladivo zámečnické 500 g“",
+          "branded": "Se značkou: „Kladivo Narex 500 g“"
+        }
+      },
+      "watch": {
+        "title": "O čem chcete vědět?",
+        "o": {
+          "low_stock": "Dochází zásoba",
+          "expiry": "Blíží se expirace",
+          "warranty": "Končí záruka",
+          "lent": "Věc je dlouho půjčená",
+          "unused": "Věc jsem dlouho nepoužil",
+          "nothing": "Nic, jen hledám"
+        }
+      },
+      "input": {
+        "title": "Jak budeš věci nejčastěji zadávat?",
+        "o": {
+          "photo": "Fotit",
+          "voice": "Diktovat",
+          "text": "Psát",
+          "mixed": "Jak kdy"
+        }
+      },
+      "rhythm": {
+        "title": "Kdy budeš evidovat?",
+        "o": {
+          "once": "Jednou to projdu celé, místnost po místnosti",
+          "ongoing": "Průběžně, když něco držím v ruce",
+          "both": "Obojí"
+        }
+      },
+      "device": {
+        "title": "Na čem budeš aplikaci používat?",
+        "o": {
+          "phone": "Hlavně telefon",
+          "computer": "Hlavně počítač",
+          "both": "Obojí"
+        }
+      },
+      "gloves": {
+        "title": "Pracuješ u toho v dílně nebo v rukavicích?",
+        "hint": "Zapnu větší tlačítka.",
+        "o": {
+          "yes": "Ano",
+          "no": "Ne"
+        }
+      }
+    }
   }
 }

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { post } from "../../api/client";
 import { Button, Field, Input, errorMessage } from "../../components/ui";
+import { markFreshSetup } from "../onboarding/logic";
 import { AuthShell } from "./LoginPage";
 
 /** Úvodní nastavení: vytvoří prvního (administrátorského) uživatele. */
@@ -24,6 +25,7 @@ export default function SetupPage({ onDone }: { onDone: () => void }) {
     setError(null);
     try {
       await post("/auth/setup", { username, display_name: displayName, password });
+      markFreshSetup();
       onDone();
     } catch (err) {
       setError(errorMessage(err));

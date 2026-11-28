@@ -15,11 +15,11 @@ from domovnik.ai import ops as ops_mod
 from domovnik.ai.providers import override_provider
 from domovnik.ai.providers.fake import FakeProvider, call, text
 from domovnik.ai.tools import ToolRuntime, tool_specs
-from domovnik.api.auth import login_limiter
 from domovnik.context import ActorContext, bind_context
 from domovnik.db.models import AiKnowledge, PhotoAnalysis, User
 from domovnik.errors import Conflict, ValidationFailed
 from domovnik.main import app
+from domovnik.ratelimit import login_limiter
 from domovnik.schemas import KnowledgeCreate, KnowledgeUpdate
 from domovnik.services import knowledge
 from domovnik.services import settings as settings_service
@@ -206,7 +206,7 @@ def test_ai_cannot_use_internal_delete_knowledge_op(db: Session, ctx: ActorConte
 def test_full_turn_ai_learns_a_rule_and_user_confirms(
     db: Session, ctx: ActorContext, user: User
 ) -> None:
-    script = [
+    script: list[Any] = [
         call("propose_changes", summary="Zapamatovat pravidlo", operations=[_op()]),
         text("Navrhuji uložit pravidlo. Potvrď ho v aplikaci."),
     ]

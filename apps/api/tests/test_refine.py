@@ -7,6 +7,7 @@ import json
 import time
 import uuid
 from collections.abc import Iterator
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -156,7 +157,7 @@ def test_prompt_contains_numbered_state_draft_overrides_knowledge_and_history(
                 refine.DraftItem(
                     detection_id=uuid.UUID(dets[1]["id"]),
                     choice="accept",
-                    overrides=vision.Overrides(name="Moje šrouby", quantity=25),
+                    overrides=vision.Overrides(name="Moje šrouby", quantity=Decimal(25)),
                 )
             ],
             history=[

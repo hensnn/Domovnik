@@ -201,6 +201,7 @@ export interface SettingDef {
   value: unknown;
   is_default: boolean;
   has_value: boolean;
+  tags?: string[];
 }
 
 export interface ApiToken {
@@ -442,4 +443,83 @@ export interface DetectionDecision {
 export interface CommitResult {
   change_set: ChangeSet;
   created_item_ids: string[];
+}
+
+// --- Úvodní dotazník ------------------------------------------------------------------------
+
+export type OnboardingScope = "household" | "user";
+
+export interface OnboardingQuestion {
+  id: string;
+  scope: OnboardingScope;
+  kind: "single" | "multi";
+  options: string[];
+  max_choices: number | null;
+  allow_custom: boolean;
+}
+
+export interface OnboardingProfile {
+  scores: Record<string, number>;
+  percent: Record<string, number>;
+  top: string[];
+}
+
+export interface OnboardingResponse {
+  id: string;
+  status: "applied" | "skipped" | "reverted";
+  answers: Record<string, string[]>;
+  profile: Partial<OnboardingProfile>;
+  change_set_id: string | null;
+  created_at: string | null;
+}
+
+export interface OnboardingStatus {
+  household: OnboardingResponse | null;
+  user: OnboardingResponse | null;
+  household_pending: boolean;
+  user_pending: boolean;
+}
+
+export interface OnboardingInfo {
+  version: number;
+  questions: OnboardingQuestion[];
+  status: OnboardingStatus;
+}
+
+export type OnboardingPlanItem =
+  | {
+      id: string;
+      kind: "setting";
+      key: string;
+      label: string;
+      type: SettingDef["type"];
+      value: unknown;
+      current: unknown;
+    }
+  | {
+      id: string;
+      kind: "knowledge";
+      title: string;
+      content: string;
+      topic: string;
+      enabled: boolean;
+    }
+  | { id: string; kind: "location"; path: string[]; location_kind: string }
+  | { id: string; kind: "category"; path: string[] };
+
+export interface OnboardingPreview {
+  scope: OnboardingScope;
+  profile: OnboardingProfile;
+  next_steps: string[];
+  items: OnboardingPlanItem[];
+}
+
+export interface OnboardingResult {
+  response_id: string;
+  scope: OnboardingScope;
+  profile: OnboardingProfile;
+  next_steps: string[];
+  change_set: ChangeSet | null;
+  settings_changed: number;
+  knowledge_added: number;
 }

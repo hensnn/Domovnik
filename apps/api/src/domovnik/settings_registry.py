@@ -7,7 +7,7 @@ Nastavení s ``scope="user"`` může mít každý uživatel vlastní hodnotu (p�
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 SettingType = Literal["string", "text", "int", "float", "bool", "enum", "string_list", "secret"]
@@ -39,6 +39,20 @@ def _d(*defs: SettingDef) -> dict[str, SettingDef]:
     return {d.key: d for d in defs}
 
 
+# Dlaždice přehledu (ui.dashboard_widgets); pořadí = výchozí pořadí na stránce.
+DASHBOARD_WIDGETS: tuple[str, ...] = (
+    "quick",
+    "stats",
+    "health",
+    "capture",
+    "alerts",
+    "low_stock",
+    "warranty",
+    "expiring",
+    "recent",
+)
+
+
 GROUPS: dict[str, str] = {
     "general": "Obecné",
     "ui": "Vzhled a ovládání",
@@ -48,6 +62,7 @@ GROUPS: dict[str, str] = {
     "ai": "AI asistent",
     "voice": "Hlas (STT / TTS)",
     "labels": "Štítky a tisk",
+    "modules": "Moduly",
     "notifications": "Upozornění",
     "export": "Import a export",
     "mqtt": "MQTT",
@@ -140,6 +155,40 @@ REGISTRY: dict[str, SettingDef] = _d(
         scope="user",
         admin_only=False,
     ),
+    SettingDef(
+        "ui.item_fields",
+        "enum",
+        "full",
+        "ui",
+        "Pole ve formuláři věci",
+        choices=("minimal", "standard", "full"),
+        description="minimal = název, místo, množství; standard = navíc kategorie, tagy, stav; "
+        "full = vše. Vyplněná pole se zobrazí vždy.",
+        scope="user",
+        admin_only=False,
+    ),
+    SettingDef(
+        "ui.primary_input",
+        "enum",
+        "photo",
+        "ui",
+        "Hlavní způsob zadávání",
+        choices=("photo", "voice", "text", "mixed"),
+        description="Co dělá hlavní tlačítko: fotka, diktování, psaní, nebo nabídka všeho.",
+        scope="user",
+        admin_only=False,
+    ),
+    SettingDef(
+        "ui.dashboard_widgets",
+        "string_list",
+        list(DASHBOARD_WIDGETS),
+        "ui",
+        "Dlaždice na přehledu",
+        choices=DASHBOARD_WIDGETS,
+        description="Které části přehledu se zobrazují.",
+        scope="user",
+        admin_only=False,
+    ),
     # --- Věci
     SettingDef("items.require_category", "bool", False, "items", "Vyžadovat kategorii u věci"),
     SettingDef(
@@ -177,6 +226,24 @@ REGISTRY: dict[str, SettingDef] = _d(
         "Zobrazovat ceny a hodnoty",
         scope="user",
         admin_only=False,
+    ),
+    SettingDef(
+        "items.granularity",
+        "enum",
+        "auto",
+        "items",
+        "Podrobnost evidence",
+        choices=("auto", "container", "important", "everything"),
+        description="container = stačí krabice a police; important = důležité věci zvlášť, "
+        "drobnosti hromadně; everything = každá věc včetně počtu; auto = nechat na AI.",
+    ),
+    SettingDef(
+        "items.use_home_location",
+        "bool",
+        False,
+        "items",
+        "Věci mají své stálé místo",
+        description="AI při zakládání věci vyplní i domovské místo (kam věc patří).",
     ),
     # --- Fotky
     SettingDef(
@@ -286,6 +353,44 @@ REGISTRY: dict[str, SettingDef] = _d(
         "Důvěra v AI změny",
         choices=("ask", "auto_small", "auto_all"),
         description="ask = vždy potvrdit; auto_small = drobnosti automaticky; auto_all = vše s možností vrátit.",
+    ),
+    SettingDef(
+        "ai.uncertainty",
+        "enum",
+        "ask",
+        "ai",
+        "Když si AI není jistá",
+        choices=("ask", "guess_and_flag"),
+        description="ask = zeptá se; guess_and_flag = odhadne a označí tagem „ke kontrole“.",
+    ),
+    SettingDef(
+        "ai.naming_style",
+        "enum",
+        "descriptive",
+        "ai",
+        "Pojmenování věcí",
+        choices=("short", "descriptive", "branded"),
+        description="short = „Kladivo“; descriptive = „Kladivo zámečnické 500 g“; "
+        "branded = „Kladivo Narex 500 g“ (značka v názvu).",
+    ),
+    SettingDef(
+        "ai.followup_max_questions",
+        "int",
+        3,
+        "ai",
+        "Doplňující otázky k zatřídění (max.)",
+        description="Kolik otázek smí AI položit po nahrání fotky. 0 = neptat se.",
+        min=0,
+        max=6,
+    ),
+    SettingDef(
+        "ai.habit_min_repeats",
+        "int",
+        3,
+        "ai",
+        "Učení ze zvyků: po kolika stejných opravách navrhnout pravidlo",
+        min=2,
+        max=20,
     ),
     SettingDef(
         "ai.knowledge_enabled",
@@ -437,6 +542,19 @@ REGISTRY: dict[str, SettingDef] = _d(
         "labels",
         "Tisknout tenké ohraničení štítků (pro střih na obyčejném papíru)",
     ),
+    # --- Moduly (jen skrývají části rozhraní; data ani API se nemění)
+    SettingDef("modules.labels", "bool", True, "modules", "Štítky a skenování QR"),
+    SettingDef("modules.inventory", "bool", True, "modules", "Inventura"),
+    SettingDef("modules.walkthrough", "bool", True, "modules", "Obchůzka (plnění po místnostech)"),
+    SettingDef("modules.capture", "bool", True, "modules", "Rychlý příjem"),
+    SettingDef(
+        "capture.auto_process",
+        "bool",
+        True,
+        "modules",
+        "Rychlý příjem: zpracovat AI hned po uložení",
+        description="Vypnuto = záznamy čekají ve frontě, dokud nezvolíš „Zpracovat vše“.",
+    ),
     # --- Upozornění
     SettingDef(
         "notifications.warranty_days",
@@ -532,3 +650,36 @@ REGISTRY: dict[str, SettingDef] = _d(
         "Povolit úvodní nastavení, dokud neexistuje uživatel",
     ),
 )
+
+# Položky jednoduchého režimu stránky Nastavení (tag „basic“).
+BASIC_KEYS: frozenset[str] = frozenset(
+    {
+        "general.household_name",
+        "general.language",
+        "ui.theme",
+        "ui.default_view",
+        "ui.large_buttons",
+        "ui.item_fields",
+        "ui.primary_input",
+        "items.granularity",
+        "items.use_home_location",
+        "items.show_prices",
+        "ai.enabled",
+        "ai.gemini_api_key",
+        "ai.trust_level",
+        "ai.uncertainty",
+        "ai.naming_style",
+        "ai.followup_max_questions",
+        "voice.speak_replies",
+        "notifications.low_stock",
+        "labels.page_format",
+        "modules.labels",
+        "modules.inventory",
+        "modules.walkthrough",
+        "modules.capture",
+    }
+)
+REGISTRY = {
+    key: replace(d, tags=(*d.tags, "basic")) if key in BASIC_KEYS else d
+    for key, d in REGISTRY.items()
+}
